@@ -128,12 +128,12 @@
     if (h.startsWith('#')) { if (outside) toSelf(h); return; }
     if (h.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(h)) return PF.markNewTab(a);
     if (!h) return;
-    const k = h.indexOf('#');
-    const path = decode(k < 0 ? h : h.slice(0, k)).replace(/^\.\//, '');
-    const frag = k < 0 ? '' : h.slice(k);
+    const [, raw, query, frag] = /^([^?#]*)(\?[^#]*)?(#.*)?$/s.exec(h).map((x) => x || '');
+    // 칸마다 따로 풀어야 파일 이름 속 %23(#)·%3F(?)도 원래 글자로 돌아감(srcPath가 다시 감쌈)
+    const path = raw.split('/').map((x) => { try { return decodeURIComponent(x); } catch { return x; } }).join('/').replace(/^\.\//, '');
     if (!path || path === doc) return toSelf(frag);
-    const other = /^\.\.\/([^/]+)\/[^/]+\.md$/i.exec(path);
-    a.setAttribute('href', other ? PF.docUrl(other[1]) + frag : PF.srcPath(id, path) + frag);
+    const other = /^\.\.\/(?!\.\.?\/)([^/]+)\/[^/]+\.md$/i.exec(path);
+    a.setAttribute('href', other ? PF.docUrl(other[1]) + frag : PF.srcPath(id, path) + query + frag);
     PF.markNewTab(a);
   }
 
@@ -154,7 +154,7 @@
         mermaid.registerLayoutLoaders(layouts);
         return true;
       }).catch((err) => { console.warn('[mermaid] ELK 배치 도구를 받지 못해 기본 배치로 그립니다:', err?.message || err); return false; }),
-      new Promise((r) => setTimeout(r, 15000, false)),
+      new Promise((r) => setTimeout(r, 8000, false)),
     ]);
     return elk;
   }

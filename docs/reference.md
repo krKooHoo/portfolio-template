@@ -14,7 +14,7 @@
 
 | 기능 소개 | 휴대폰 화면 |
 |---|---|
-| ![기능 소개 — 왼쪽에 화면, 오른쪽에 기능 설명과 슬라이드 열기 버튼](img/index-features.png) | <img src="img/index-mobile.png" alt="휴대폰 화면 — 한 단으로 바뀐 포트폴리오 페이지" width="260"> |
+| ![기능 소개 — 왼쪽에 화면, 오른쪽에 기능 설명과 선택 이유, 슬라이드 열기 버튼](img/index-features.png) | <img src="img/index-mobile.png" alt="휴대폰 화면 — 한 단으로 바뀐 포트폴리오 페이지" width="260"> |
 
 #### 순서와 구성
 
@@ -44,7 +44,7 @@
 
 #### 장면 순서와 구성
 
-- 순서: 표지 → 목차 → 장마다 [장 표지 → 그 장의 장면들] → 결과와 회고 → 맺음.
+- 순서: 표지 → 목차 → 장마다 [장 표지 → 그 장의 장면들] → 결과와 회고 → 맺음. 회고 절에 보여 줄 그림·표가 있어 장으로 만든 경우에는 회고 장면이 그 장의 마지막에 나옵니다.
 - 장의 순서는 프로젝트 문서의 장(`##`) 순서와 같고, 그림·코드·표는 프로젝트 문서 원문 그대로 가져옵니다(옮겨 적지 않음). 어느 절을 어떤 장면으로 만들지는 `/portfolio-build`가 프로젝트 문서를 읽고 고르며, 15~30장을 목표로 합니다. 장이나 절이 많아 넘칠 때는 장면을 줄이되, 이미 커밋한(공유했을 수 있는) 판이 30장 이하였으면 그 장면 주소를 모두 남깁니다. 긴 코드·표·회고가 한 장에 안 들어가 두 장으로 나뉜 것은 장면이 늘어난 것이 아니라서 이 30장에 세지 않습니다.
 - 20줄이 넘는 코드나 큰 표는 "계속" 장면으로 나뉩니다. 내용이 적은 장면은 세로 가운데에 놓입니다.
 - 프로젝트 상세 문서로 가는 링크는 **표지와 맺음 장면에만** 있습니다.
@@ -113,13 +113,13 @@
 
 ## 스킬 구성 (.claude/skills/)
 
-명령 하나가 스킬 폴더 하나입니다. 폴더 안의 `SKILL.md`가 Claude가 따르는 절차이고, 스크립트는 그 절차 안에서 Claude가 실행합니다(직접 실행할 일은 없습니다).
+명령 하나가 스킬 폴더 하나입니다. 폴더 안의 `SKILL.md`가 Claude가 따르는 절차이고, 스크립트는 그 절차 안에서 Claude가 실행합니다(직접 실행할 일은 없습니다. 미리보기 서버 `serve.ps1`만 예외).
 
 | 스킬 폴더 | 실행 | 들어 있는 파일 | 필요한 것 | 쓰는 파일 |
 |---|---|---|---|---|
 | `portfolio-intake` | ✋ 직접 입력 | `SKILL.md` · `templates.md`(재료집·촬영목록·발표자료 형식) · `pptx-extract.py`(.pptx에서 꺼내기) | Git(레포일 때) · Python(.pptx일 때) | `src/<폴더>/code/`·`_intake/`, `report-intake.md` |
 | `portfolio-check` | 말로도 | `SKILL.md` | — | `report.md` |
-| `portfolio-build` | 말로도 | `SKILL.md` · `schema.md`(`data/` 형식) · `deck-edits.py`(장면 고치기 반영) | Python(권장) · 미리보기 | `data/`, `report.md` |
+| `portfolio-build` | 말로도 | `SKILL.md` · `schema.md`(`data/` 형식) · `deck-edits.py`(장면 고치기 반영) · `serve.ps1`(Python 없는 Windows용 미리보기 서버) | Python(권장) · 미리보기 | `data/`, `report.md` |
 | `portfolio-edit` | 말로도 | `SKILL.md`(build 폴더의 `deck-edits.py`·`schema.md`를 씀) | Python(필요) · 미리보기 | `src/<폴더>/deck-edits.json`, `data/projects/<폴더>.json` |
 | `portfolio-theme` | 말로도 | `SKILL.md` · `rules.md`(손잡이·뽑는 규칙) · `sample-colors.py` · `check-theme.py` · `theme-template.css` · `theme-default.css` | Python(점검) · 미리보기 | `theme/theme.css` |
 | `portfolio-layout` | 말로도 | `SKILL.md` · `measure-layout.js`(레퍼런스 페이지에서 배치 재기) | 브라우저 도구(주소일 때) | `theme/layout.json` |

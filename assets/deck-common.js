@@ -251,14 +251,16 @@
     if (k === 'code') return { k, ar: fin.offsetWidth / Math.max(1, fin.offsetHeight), nw: fin.offsetWidth, nh: fin.offsetHeight, max: 1, min: 12 / 14 };
     // 표: 높이는 놓일 폭에 따라 달라지므로 hAt(w)로 잼(배율 1)
     const hAt = (w) => { Object.assign(fin.style, { zoom: '1', width: `${Math.max(1, Math.floor(w))}px` }); return fin.offsetHeight; };
-    return { k, table: true, min: 14 / 15, max: 1, hAt };
+    const pics = picsOf(fin);
+    pics.forEach((i) => tableImgHeight(i, 120));                         // 앞에서 맞춰 본 크기가 남아 있지 않게 처음 크기로 되돌려 잼
+    return { k, table: true, pics: pics.length > 0, min: 14 / 15, max: 1, hAt };
   }
   // 표 안 그림 한 장을 높이 h 이하로(비율 유지, 원래 크기보다 키우지 않음). 원래 크기는 data-w·data-h(project-deck.js가 적음)
   function tableImgHeight(img, h) {
     const w0 = +img.dataset.w, h0 = +img.dataset.h, hh = Math.min(h0, h);
     img.width = Math.max(1, Math.round((hh * w0) / h0)); img.height = Math.max(1, Math.round(hh));
   }
-  const picsOf = (fin) => [...fin.querySelectorAll('table[data-pics] img')];
+  const picsOf = (fin) => [...fin.querySelectorAll('table[data-pics] img[data-w]')];
   // 그림만 든 표: 폭 bw·높이 bh 안에 들어가는 가장 큰 그림 높이로. 120px에서도 안 들어가면 false(→ 글자 표처럼 배율로 줄임)
   function fitPics(fin, imgs, bw, bh) {
     Object.assign(fin.style, { zoom: '1', width: `${bw}px` });
@@ -315,14 +317,25 @@
       const room = nat.some((t) => !t.table) ? avail * 0.7 : avail;
       const ft = Math.min(1, room / Math.max(1, sum(forTables)));
       const rest = avail - sum(forTables) * ft;
-      const others = nat.map((t) => (t.table ? 0 : t.k === 'code' ? t.nh : W / t.ar));
+      //   그림·다이어그램이 바라는 높이 = 칸 폭을 다 썼을 때. 표와 함께면 실제로 커질 수 있는 높이까지만(세로로 긴 그림 하나가 몫을 다 가져가
+      //   옆의 가로로 긴 그림이 띠처럼 납작해지지 않게)
+      const others = nat.map((t) => (t.table ? 0 : t.k === 'code' ? t.nh : !sum(forTables) ? W / t.ar : Math.min(avail, Math.min(W, t.nw * t.max) / t.ar)));
       const fo = Math.min(1, rest / Math.max(1, sum(others)));
-      nat.forEach((t, i) => { out[i] = contain(i, W, t.table ? forTables[i] * ft : others[i] * fo); });
+      //   코드는 글자 하한보다 작아지지 않으므로 하한에 필요한 높이를 먼저 떼어 둠(그림 몫이 칸의 20%도 안 남으면 떼지 않음)
+      const low = nat.map((t, i) => (t.k === 'code' && fo < t.min ? Math.ceil(others[i] * t.min) : 0));
+      const keep = rest - sum(low) >= avail * 0.2 ? low : low.map(() => 0);
+      const fi = Math.min(1, (rest - sum(keep)) / Math.max(1, sum(others.filter((_, i) => !keep[i]))));
+      nat.forEach((t, i) => { out[i] = contain(i, W, t.table ? forTables[i] * ft : keep[i] || others[i] * fi); });
+      //   남은 높이는 그림만 든 표에(그 표의 그림을 fitPics가 더 키움)
+      const pics = out.filter((_, i) => nat[i].pics), left = avail - sum(out.map((o) => o.h));
+      if (left > 0) pics.forEach((o) => { o.h += Math.floor(left / pics.length); });
     } else {
       const avail = W - GAP * (n - 1);
       const ars = nat.map((t) => (t.table ? 1.6 : t.ar));
       const hh = Math.min(avail / ars.reduce((a, x) => a + x, 0), H - Math.max(...caps));
-      nat.forEach((t, i) => { out[i] = contain(i, hh * ars[i], t.k === 'code' ? H - caps[i] : hh); });
+      // 코드는 칸 높이를 다 쓰고, 표도 그림·다이어그램 옆이거나 셋이 나란하면 다 씀(그림 높이에 묶여 잘리지 않게)
+      const tall = (t) => t.k === 'code' || (t.table && (n > 2 || nat.some((x) => x.k === 'image' || x.k === 'mermaid')));
+      nat.forEach((t, i) => { out[i] = contain(i, hh * ars[i], tall(t) ? H - caps[i] : hh); });
     }
     // 표가 받은 칸에서 실제로 몇 배로 보일지(fitTable로 잼) — 배치 점수용. 하한에서도 안 들어가면 0.01(그 배치를 피함)
     nat.forEach((t, i) => {

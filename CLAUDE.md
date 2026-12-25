@@ -128,7 +128,7 @@ flowchart LR
 
 - `python -m http.server 4600` (Windows에서 `python`이 없으면 `py -m http.server 4600`) → http://localhost:4600
 - Windows에 Python이 없으면 `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/portfolio-build/serve.ps1` (Windows에 들어 있는 PowerShell만으로 돎. 포트는 `-Port 4601`처럼)
-- 4600이 이미 열려 있으면 이 레포의 서버인지 확인하고 씁니다: `curl -s http://localhost:4600/data/portfolio.json | cmp - data/portfolio.json`에 아무것도 안 나오면 이 레포. 다르면 그 서버를 끄지 말고 다른 포트로 띄웁니다.
+- 4600이 이미 열려 있으면 이 레포의 서버인지 확인하고 씁니다: 레포 맨 위에서 `f=_check-$RANDOM.tmp; echo x > $f; curl -sf -o /dev/null http://localhost:4600/$f && echo '이 레포' || echo '다른 폴더'; rm -f $f`. `다른 폴더`면 그 서버를 끄지 말고 다른 포트로 띄웁니다.
 - JetBrains IDE(Rider·WebStorm): `index.html` 우클릭 → **Open in → Browser** (내장 서버)
 - Claude 데스크톱 앱: `.claude/launch.json`의 `portfolio` 구성으로 미리보기(Python이 `py`뿐이면 `portfolio-py`, 없으면 `portfolio-powershell`)
 - 슬라이드 아래 띠의 빨간 숫자(미리보기 배치 점검)를 물으면 데이터를 다시 만들지 않고, 그 슬라이드(`project.html?p=<id>`)에서

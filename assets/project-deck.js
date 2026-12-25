@@ -1,5 +1,6 @@
 // 슬라이드(project.html?p=<폴더 이름>) — 프로젝트 문서를 바탕으로 한 16:9 발표 슬라이드(결정 G1·G2·G6·G11)
 //   장면 순서: 표지(cover) → 목차(toc) → [장 표지(ch-<장 key>) → 장면(d-<key>, 나뉘면 d-<key>-2…)] × 장 → 결과와 회고(retro) → 맺음(end)
+//   (회고 절을 장으로 넣은 데이터에서는 회고 장면이 그 장의 마지막)
 //   장면 목록은 data/projects/<id>.json의 deck(/portfolio-build가 원문을 읽고 고름). 그림·코드·표·이미지는 원문 md 블록을 가리키기만 하고
 //   여기서 원문을 찾아 **그대로** 그립니다(PF.md, 규칙은 .claude/skills/portfolio-build/schema.md 「슬라이드」). 장면 글은 deck의 글 조각뿐입니다.
 //   deck이 없는 예전 데이터는 highlights·troubleshooting·screenshots·retro로 자동 구성하고 장면마다 띠로 알립니다.
@@ -318,25 +319,24 @@
     if (auto) cover.querySelector('.pf-foot > span').insertAdjacentHTML('beforeend', '<span class="pf-autoband" data-pf-ui="note">예전 데이터로 자동 구성 — /portfolio-build를 다시 실행하면 슬라이드가 됩니다</span>');
 
     // 장 → 장 표지 + 장면들
-    //   회고: 보통은 맨 뒤에 따로 두고 목차에도 한 줄. 데이터가 회고 절의 그림·표를 장으로 넣었으면(같은 절의 장면이 이미 있으면)
-    //   따로 두지 않고 그 장의 마지막 장면으로 이어 붙임 — '결과와 회고'가 장과 목차에 두 번 나오지 않고, 달성·아쉬운 점·계획도 빠지지 않게
+    //   회고: 보통은 맨 뒤에 따로 두고 목차에도 한 줄. 데이터가 회고 절(retro.section)을 장으로 넣었으면 따로 두지 않고
+    //   그 장의 마지막 장면으로 이어 붙임 — '결과와 회고'가 장과 목차에 두 번 나오지 않고, 달성·아쉬운 점·계획도 빠지지 않게
     const retroSec = PF.normTitle(p.retro?.section);
-    const inRetro = (path) => (path || []).some((t) => PF.normTitle(t) === retroSec);
-    const host = auto || !retroSec ? null : model.find((c) => c.slides.some((x) => inRetro(x.sectionPath))) || null;
-    const retro = buildRetro(p.retro || {}, p, foot, auto, host?.title);
+    const host = auto || !retroSec ? null : model.find((c) => PF.normTitle((c.sectionPath || []).slice(-1)[0]) === retroSec) || null;
+    const retro = buildRetro(p.retro || {}, p, foot, auto, host);
     const chapterScenes = [];
     const tocItems = [];
     model.forEach((c, ci) => {
       const ckey = PF.keyOk(c.key) ? c.key : `c${ci + 1}`;
       let chId = `ch-${ckey}`; if (used.has(chId)) chId = `ch-c${ci + 1}`; used.add(chId);
-      const slides = [];
+      const slides = [], total = c.slides.length + (c === host && retro.length ? 1 : 0);
       c.slides.forEach((sl, si) => {
         let sid = PF.keyOk(sl.key) ? `d-${sl.key}` : `d${ci + 1}-${si + 1}`, err = '';
         if (!PF.keyOk(sl.key)) err = `key-invalid: "${sl.key || ''}"`;
         if (used.has(sid)) { err = `key-invalid: "${sl.key}" 중복`; sid = `d${ci + 1}-${si + 1}`; }
         used.add(sid);
-        const rl = [PF.tab(sl.tab), `${si + 1}/${c.slides.length}`].filter(Boolean).join(' · ');
-        const scenes = slideScenes(sl, sid, { chapter: c.title || '', rlabel: rl, foot, auto, err });
+        const rl = [PF.tab(sl.tab), `${si + 1}/${total}`].filter(Boolean).join(' · ');
+        const scenes = slideScenes(sl, sid, { chapter: plain(c.title), rlabel: rl, foot, auto, err });
         scenes.forEach((s) => used.add(s.id));
         slides.push({ sl, scenes });
       });
@@ -376,7 +376,7 @@
       to = info.mode === 'auto' ? `d-${hm[1]}-${hm[2]}` : it ? PF.deckSceneFor(p, it.section) : '';
       if (!to && it?.section) {                                          // 같은 장(H2)의 장 표지
         const ch = model.find((c) => (c.slides || []).some((x) => (x.sectionPath || []).some((t) => PF.normTitle(t) === PF.normTitle(it.section))));
-        if (ch) to = scenes.find((s) => s.dataset.group === ch.title && s.classList.contains('t-CH'))?.id || '';
+        if (ch) to = scenes.find((s) => s.dataset.group === plain(ch.title) && s.classList.contains('t-CH'))?.id || '';
       }
     } else if (/^shots/.test(want)) to = scenes.find((s) => s.classList.contains('l-screens'))?.id || '';
     else if (want === 'more') to = 'end';
@@ -393,13 +393,15 @@
 
   // 장 표지: 장면이 적으면(4개 이하) 넉넉한 변형 — 목차 크기 목록 + 장면마다 도입(결정 I7). 안 들어가면 보통 → 촘촘
   const ROOMY_MAX = 4;
+  // 장 제목을 글자로만 쓰는 곳(머리·아래 띠·화면 읽기)용: 굵게·백틱 기호를 뗌
+  const plain = (t) => String(t || '').replace(/\*\*|`/g, '');
   function chapterScene(c, ci, chId, slides, foot, auto, ptitle) {
     const make = (mode) => {
-      const s = PF.scene({ id: chId, tpl: 'CH', kind: 'bare', cls: mode === 'compact' ? 'compact' : '', foot, sec: c.title, group: c.title, stitle: c.title });
+      const s = PF.scene({ id: chId, tpl: 'CH', kind: 'bare', cls: mode === 'compact' ? 'compact' : '', foot, sec: plain(c.title), group: plain(c.title), stitle: plain(c.title) });
       const roomy = mode === 'roomy';
       const list = slides.map((x, i) => item(String(i + 1), txt(x.sl.title) || c.title, PF.tab(x.sl.tab), x.scenes[0].id, roomy ? txt(x.sl.lead) : '')).join('');
       PF.body(s).innerHTML = `<div class="toprow"><span class="pf-eyebrow long">${esc(ptitle)}</span><span class="rl">${esc(PF.t('deck.ch-count', { n: slides.length }))}</span></div>
-        <div class="ch-mid"><div><p class="ch-no">${esc(PF.t('en.chapter'))} ${String(ci + 1).padStart(2, '0')}</p><h2 class="ch-t">${esc(c.title)}</h2>${DOT}</div>
+        <div class="ch-mid"><div><p class="ch-no">${esc(PF.t('en.chapter'))} ${String(ci + 1).padStart(2, '0')}</p><h2 class="ch-t">${inline(c.title)}</h2>${DOT}</div>
         <div class="ch-list t-P2${mode === 'normal' ? '' : ' ' + mode}"><ol class="toc-list${roomy ? '' : ' sub'}">${list}</ol></div></div>`;
       return band(s, auto);
     };
@@ -424,14 +426,15 @@
   }
 
   // 결과와 회고: ✓ 달성 카드 │ 아쉬운 점 → 개선 계획 표. 안 들어가면 두 장으로
-  function buildRetro(r, p, foot, auto, group = PF.t('deck.retro')) {
+  function buildRetro(r, p, foot, auto, host) {
     const ach = r.achieved || [], reg = r.regrets || [], plan = r.plans || [];
     if (!ach.length && !reg.length && !plan.length) return [];
-    const n = Math.max(reg.length, plan.length);
+    const n = Math.max(reg.length, plan.length), nth = (host?.slides.length || 0) + 1;
+    const group = host ? plain(host.title) : PF.t('deck.retro'), rlabel = host ? `${nth}/${nth}` : p.title;   // 장 안에 있으면 그 장의 마지막 순번
     const achHtml = ach.length ? `<div class="rt-ach card"><p class="rt-h ok">✓ ${esc(PF.t('deck.achieved'))}</p><ul>${ach.map((x) => `<li>${inline(x)}</li>`).join('')}</ul></div>` : '';
     const pairHtml = n ? `<table class="mini"><thead><tr><th scope="col">△ ${esc(PF.t('deck.regrets'))}</th><th scope="col">→ ${esc(PF.t('deck.plans'))}</th></tr></thead><tbody>${Array.from({ length: n }, (_, i) => `<tr><td>${inline(reg[i] || '')}</td><td class="p">${inline(plan[i] || '')}</td></tr>`).join('')}</tbody></table>` : '';
     const make = (html, one, i, cnt) => {
-      const s = PF.scene({ id: i === 0 ? 'retro' : `retro-${i + 1}`, tpl: 'P6', eyebrow: PF.t('deck.retro-eyebrow'), rlabel: p.title, title: PF.t('deck.retro'), sub: cnt > 1 ? `${i + 1}/${cnt}` : '', foot,
+      const s = PF.scene({ id: i === 0 ? 'retro' : `retro-${i + 1}`, tpl: 'P6', eyebrow: PF.t('deck.retro-eyebrow'), rlabel, title: PF.t('deck.retro'), sub: cnt > 1 ? `${i + 1}/${cnt}` : '', foot,
         sec: PF.t('deck.retro'), group });
       PF.body(s).innerHTML = `<div class="pf-fill"><div class="rt${one ? ' one' : ''}">${html}</div></div>`;
       return band(s, auto);

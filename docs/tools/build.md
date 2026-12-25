@@ -76,7 +76,7 @@ python -m http.server 4600
 Windows에 Python이 아예 없으면(명령을 쳤을 때 Microsoft Store가 열리기도 합니다) 설치하지 않고 이 명령으로 열 수 있습니다. Windows에 들어 있는 PowerShell로 돌고, 끌 때는 그 창에서 Ctrl+C입니다.
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\portfolio-build\serve.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/portfolio-build/serve.ps1
 ```
 
 다른 포트폴리오 폴더의 미리보기가 이미 켜져 있으면 http://localhost:4600 에 **그 폴더의 페이지**가 나옵니다. 그 창을 끄거나, 번호를 바꿔 여세요(`python -m http.server 4601`, PowerShell은 명령 끝에 `-Port 4601`).

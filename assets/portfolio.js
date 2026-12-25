@@ -17,7 +17,10 @@
   ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => addEventListener(t, () => { userMoved = true; }, { once: true, passive: true }));
   const POS = `pf-portfolio-y:${location.pathname}`;                 // 새로고침하거나 뒤로·앞으로 와도 읽던 곳으로(내용을 늦게 그려 브라우저가 스스로 되돌리지 못함)
   try { history.scrollRestoration = 'manual'; } catch { /* 그대로 */ }
-  addEventListener('pagehide', () => { try { sessionStorage.setItem(POS, String(Math.round(scrollY))); } catch { /* 저장소 막힘 */ } });
+  let drawn = false;                                                   // 다 그리기 전에 떠나면 0이 저장되지 않게
+  const back = ['reload', 'back_forward'].includes(performance.getEntriesByType?.('navigation')[0]?.type);
+  if (!back) { try { sessionStorage.removeItem(POS); } catch { /* 저장소 막힘 */ } }
+  addEventListener('pagehide', () => { if (drawn) try { sessionStorage.setItem(POS, String(Math.round(scrollY))); } catch { /* 저장소 막힘 */ } });
   let resolveReady;
   const ready = new Promise((r) => { resolveReady = r; });
   window.PFPage = { whenReady: () => ready, report };
@@ -44,10 +47,11 @@
     render(pf, projects);
     bind();
     arrived = go(projects);                                            // 내용을 그린 뒤라 브라우저가 처음 주소의 절로 스스로 가지 못함
-    if (['reload', 'back_forward'].includes(performance.getEntriesByType?.('navigation')[0]?.type)) {   // 주소에 #절이 있어도 읽던 곳이 먼저
-      try { restoreY = +sessionStorage.getItem(POS) || null; } catch { /* 저장소 막힘 */ }
-      if (restoreY) { arrived = ''; scrollTo({ top: restoreY, behavior: 'instant' }); }
+    if (back) {                                                        // 주소에 #절이 있어도 읽던 곳이 먼저(맨 위 = 0도 읽던 곳)
+      try { const y = sessionStorage.getItem(POS); if (y !== null) restoreY = +y; } catch { /* 저장소 막힘 */ }
+      if (restoreY !== null) { arrived = ''; scrollTo({ top: restoreY, behavior: 'instant' }); }
     }
+    drawn = true;
     addEventListener('hashchange', () => go(projects));                // 같은 페이지에서 예전 주소(#s=…)를 붙여 넣은 경우
   }
 
@@ -234,7 +238,7 @@
     if (!userMoved) {                                                  // 글꼴이 바뀌며 절 높이가 달라져 도착 위치가 밀린 만큼 다시 맞춤
       const el = arrived && document.getElementById(arrived);
       if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' });
-      else if (restoreY) scrollTo({ top: restoreY, behavior: 'instant' });
+      else if (restoreY !== null) scrollTo({ top: restoreY, behavior: 'instant' });
     }
     html.dataset.pfReady = 'yes';
     resolveReady(report());

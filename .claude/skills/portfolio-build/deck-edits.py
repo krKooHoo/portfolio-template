@@ -397,7 +397,7 @@ def vsig(v, slide_path):
     k = v.get('kind')
     if k == 'image':
         return '%s|image|%s|%s' % (last, norm_src(v.get('src')), v.get('n') or 1)
-    return '%s|%s|%s|%s' % (last, k, v.get('n') or 1, norm_text(v.get('fp'))[:60])
+    return '%s|%s|%s|%s' % (last, k, v.get('n') or 1, norm_text(v.get('fp') if k == 'table' else cut60(v.get('fp')))[:60])
 
 
 def sigs(slide):

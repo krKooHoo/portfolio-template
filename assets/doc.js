@@ -271,6 +271,7 @@
     const pres = [...doc.querySelectorAll('pre')].filter((x) => !x.closest('.mmd-src'));
     pres.forEach((pre) => { fade(pre); pre.addEventListener('scroll', () => fade(pre), { passive: true }); });
     addEventListener('resize', () => pres.forEach(fade));
+    document.fonts?.addEventListener('loadingdone', () => pres.forEach(fade));   // 코드 글꼴이 늦게 오면 줄 폭이 달라짐
   }
 
   function trackSection(list) {

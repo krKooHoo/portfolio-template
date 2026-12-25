@@ -1,6 +1,6 @@
 ﻿# 미리보기 서버 — Python이 없는 Windows용 (/portfolio-build · 사람이 직접 실행)
 #   실행: 레포 폴더에서
-#     powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\portfolio-build\serve.ps1
+#     powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/portfolio-build/serve.ps1
 #   끄기: 그 창에서 Ctrl+C
 #   Windows에 처음부터 들어 있는 PowerShell 5.1로 돕니다. 설치·관리자 권한이 필요 없고, 이 PC에서만 열립니다(localhost).
 #   이 레포 폴더 안의 파일만 읽어서 보내고, 파일을 쓰거나 바꾸지 않습니다.
@@ -27,7 +27,10 @@ function Send-Bytes($res, [int]$status, [string]$type, [byte[]]$bytes, [bool]$he
   $res.ContentType = $type
   $res.Headers['Cache-Control'] = 'no-cache'          # 고친 파일이 새로 고침에 바로 보이게
   $res.ContentLength64 = $bytes.Length
-  if (-not $headOnly) { $res.OutputStream.Write($bytes, 0, $bytes.Length) }
+  if ($headOnly) { return }
+  # 받다가 멈춘 쪽(예: 일시정지한 영상)이 있으면 5초 뒤 그 연결만 끊음 — 한 번에 하나씩 보내므로 나머지가 기다리지 않게
+  $write = $res.OutputStream.WriteAsync($bytes, 0, $bytes.Length)
+  if (-not $write.Wait(5000)) { $res.Abort() }
 }
 function Send-Text($res, [int]$status, [string]$text, [bool]$headOnly) {
   Send-Bytes $res $status 'text/plain; charset=utf-8' ([Text.Encoding]::UTF8.GetBytes($text)) $headOnly

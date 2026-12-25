@@ -328,8 +328,11 @@ argument-hint: "[프로젝트 폴더 이름 (생략하면 전체)]"
 
 1. 로컬 서버를 백그라운드로 띄웁니다: `python -m http.server 4600` → 실패하면 `py -m http.server 4600` → Windows에 Python이 없으면
    `powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/portfolio-build/serve.ps1` (Windows에 들어 있는 PowerShell만으로 돎).
-   **4600이 이미 열려 있으면 이 레포의 서버인지 먼저 확인합니다**: `curl -s http://localhost:4600/data/portfolio.json | cmp - data/portfolio.json` — 아무것도 나오지 않으면 같은 파일이니 그대로 씁니다.
-   다르거나 404이면 다른 폴더(다른 포트폴리오 레포, 이 레포의 사본)의 서버입니다. 그 서버를 끄지 말고 다른 포트(4601, 4602…)로 띄운 뒤, 아래의 `localhost:4600`을 모두 그 주소로 바꿔 읽고 수강생에게도 그 주소를 알려 줍니다.
+   **4600이 이미 열려 있으면 이 레포의 서버인지 먼저 확인합니다**: 레포 맨 위에서 아래 한 줄(잠깐 빈 파일을 만들어 그 서버에서 보이는지 보고 지움). `이 레포`면 그대로 씁니다.
+   ```bash
+   f=_check-$RANDOM.tmp; echo x > $f; curl -sf -o /dev/null http://localhost:4600/$f && echo '이 레포' || echo '다른 폴더'; rm -f $f
+   ```
+   `다른 폴더`면 다른 포트폴리오 레포나 이 레포의 사본을 보여 주는 서버입니다. 그 서버를 끄지 말고 다른 포트(4601, 4602…)로 띄운 뒤, 아래의 `localhost:4600`을 모두 그 주소로 바꿔 읽고 수강생에게도 그 주소를 알려 줍니다.
    브라우저 도구가 있으면 세 페이지를 열어 콘솔 오류·깨진 이미지가 없는지 확인합니다.
    브라우저 도구가 없으면 `CLAUDE.md` 「미리보기」의 headless Chrome 방법(`?pf-audit=1`)으로 같은 `report()` JSON을 읽고 `ready`가 `yes`인지 확인합니다.
    상세 문서도 같습니다(`doc.html?p=<id>&pf-audit=1` — 그림까지 받은 뒤 씀. 상세 문서의 `ready`는 `true`).
