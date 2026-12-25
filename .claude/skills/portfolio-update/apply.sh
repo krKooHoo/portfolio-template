@@ -85,7 +85,7 @@ build() {
         else if (a == "tpldel") op = "template"
         if (op == "both") { print p ": both는 겹친 곳의 번호에만 씀" > (X "/bad"); op = "mine" }
         if (op == "template") { op = t == "-" ? "del" : "tpl"; src = t; mode = f[10] }
-        else if (op == "mine") { if (f[4] == "-") rev = 0 }
+        else if (op == "mine") { if (f[4] == "-" && a != "restore") rev = 0 }
         else {
           # 새 내용을 씀. 줄 끝은 내 파일을 따름
           if (id == "-") id = "n" r
@@ -110,7 +110,7 @@ build() {
       if (last != "") portfolio()
     }
     # portfolio.html: 결과 index.html에서 첫 화면 구역만 뺀 것. index.html이 내 페이지이거나 넘기는 줄이 있으면 템플릿 것
-    function portfolio(   i, s, on, open, shut, away, note) {
+    function portfolio(   i, s, on, open, shut, away, note, draws) {
       split(last, f, "\t"); p = f[1]; v = answer(p, "*", 0); id = "p.html"
       if (v == "file") { print p ": 다시 만드는 파일이라 file로 답할 수 없음" > (X "/bad"); v = "" }
       if (v == "mine" || (v == "" && f[11] == "own") || f[2] == "odd") { print "portfolio.html: 내가 만들거나 고친 파일이라 그대로 둠" > (X "/note"); return }
@@ -119,11 +119,13 @@ build() {
       if (iop == "mine" && ia != "keep" && ia != "same") note = ia == "left-out" ? "" : "index.html이 내 페이지라"
       else if (iop == "new" || (iop == "mine" && ia == "keep")) {
         for (i = 1; i <= pn; i++) { s = page[i]
+          if (s ~ /src=["\047]?(\.\/)?assets\/(portfolio|portfolio-deck|landing)\.js/ && s !~ /<!--[^>]*src=/) draws = 1
           if (index(s, "첫 화면: 여기부터")) { open++; on = 1 }
           if (!on) { keep[i] = 1; if (redirect(s)) away = 1 }
           if (index(s, "첫 화면: 여기까지")) { shut++; on = 0 }
         }
-        if (away) note = "index.html에 다른 주소로 넘기는 줄이 있어"
+        if (!draws) note = "index.html이 내 페이지라"
+        else if (away) note = "index.html에 다른 주소로 넘기는 줄이 있어"
         else if (open != shut || open > 1) note = "index.html의 첫 화면 구역 표시가 온전하지 않아"
         else {
           for (i = 1; i <= pn; i++) if (i in keep) printf "%s%s", page[i], (icr == 1 ? "\r\n" : "\n") > (X "/r/" id)
@@ -131,15 +133,17 @@ build() {
         }
       }
       if (note != "") print "portfolio.html: " note " 템플릿 것을 넣음. index.html에 더한 CSS·JS 줄은 거기에 없음" > (X "/note")
-      print p "\ttpl\t" f[6] "\t100644\t0" > (X "/dec")
+      if (f[11] != "same") print p "\ttpl\t" f[6] "\t100644\t0" > (X "/dec")
     }' "$([ -e "$W/answer.tsv" ] && echo "$W/answer.tsv" || echo "$X/answer.none")" "$W/hunks.tsv" "$X/vmap" "$W/plan.tsv"
 
   if [ "$DO" != preview ]; then
     if [ -s "$X/bad" ]; then echo "[잘못 쓴 답]"; cat "$X/bad"; exit 4; fi
     if [ -s "$X/todo" ]; then echo "[아직 답이 없는 겹친 곳] 경로·번호·종류"; cat "$X/todo"; exit 4; fi
-    if [ -n "$(ls "$X/r")" ] && ( cd "$X/r" && LC_ALL=C grep -nE '^(<<<<<<<|>>>>>>>|[|]{7})' -- * ); then
-      echo "[겹침 표시가 남아 있음] 위 줄"; exit 5
-    fi
+    awk -F'\t' '$2 == "new" && $1 != "portfolio.html" { print $3 "\t" $1 }' "$X/dec" > "$X/r.name"; BAD=
+    while IFS=$'\t' read -r id p; do
+      if LC_ALL=C grep -nE '^(<<<<<<<|>>>>>>>|[|]{7})' "$X/r/$id" > "$X/marks"; then BAD=1; cp "$X/r/$id" "$W/files/${p//\//__}"; echo "[겹침 표시가 남아 있음] $p"; sed 's/^/    /' "$X/marks"; fi
+    done < "$X/r.name"
+    [ -z "$BAD" ] || exit 5
     # Node가 있으면 합친 스크립트의 문법을 봄
     if command -v node > /dev/null 2>&1; then
       BAD=
@@ -187,7 +191,7 @@ write)
   [ ! -e "$W/written" ] || die "이미 반영했습니다. commit이나 abort를 합니다."
   build
   : > "$X/boot"
-  # 커밋하지 않은 변경이 있으면 멈춤. git에 없는 새 파일은 우리가 쓸 자리가 아니면 그대로 두면 됨(같은 자리면 아래 read-tree가 거절)
+  # 커밋하지 않은 변경이 있으면 멈춤. git에 없는 새 파일은 우리가 쓸 자리가 아니면 그대로 두면 됨(같은 자리면 아래에서 멈춤)
   DIRTY=$(g status --porcelain --untracked-files=no | bootstrap)
   [ -z "$DIRTY" ] || { echo "$DIRTY"; die "커밋하지 않은 변경이 있습니다. 아무것도 바꾸지 않았습니다."; }
   g ls-files --others --exclude-standard -- "$SELF" >> "$X/boot"
@@ -199,6 +203,9 @@ write)
     g checkout -q "$T" -- "$SELF"
   fi
   g ls-files --others > "$X/others"
+  # 무시 목록(.gitignore)에 있는 파일은 read-tree가 말없이 덮어쓰므로 먼저 멈춤
+  CLASH=$(awk -F'\t' 'FILENAME == ARGV[1] { had[$0] = 1; next } $1 == "A" && ($2 in had) { print "    " $2 }' "$X/others" "$X/changes")
+  [ -z "$CLASH" ] || { echo "[git에 올리지 않은 내 파일이 같은 자리에 있음]"; echo "$CLASH"; die "덮어쓰지 않으려고 멈췄습니다. 아무것도 바꾸지 않았습니다. 위 파일을 커밋하거나(무시 목록에 있으면 git add -f) 다른 곳으로 옮긴 뒤 다시 합니다."; }
   # 두 갈래 read-tree: 바꿀 자리에 커밋하지 않은 것이 있으면 하나도 바꾸지 않고 거절함
   if ! g read-tree -m -u HEAD "$NEW"; then
     # Windows에서 다른 프로그램이 파일을 잡고 있으면 바꾸다가 멈출 수 있음. 바뀐 만큼 되돌림(그 전에 있던 새 파일은 그대로)
@@ -216,7 +223,11 @@ commit)
   [ -s "$W/written" ] || die "아직 반영하지 않았습니다. write부터 합니다."
   [ "$(g write-tree)" = "$(cat "$W/written")" ] || die "반영한 뒤에 스테이징한 내용이 바뀌었습니다. 커밋하지 않았습니다."
   # 이 명령이 처음 들어온 레포는 따로 먼저 커밋: 업데이트를 되돌려도 명령은 남게
-  if [ -e "$X/boot.new" ]; then echo "portfolio-update 명령 받기" | g commit -q -F - -- "$SELF"; fi
+  if [ -e "$X/boot.new" ]; then
+    echo "portfolio-update 명령 받기" | g commit -q -F - -- "$SELF"
+    # 다음 커밋이 실패해도 commit·abort를 다시 할 수 있게
+    rm -f "$X/boot.new"; { g rev-parse HEAD; echo "$T"; } > "$W/head"
+  fi
   { printf '템플릿 업데이트 (%s)\n\nTemplate-Version: %s\n' "${T:0:7}" "$T"
     # 합쳤거나 답을 받은 파일: 다음 업데이트는 이 판 뒤에 템플릿이 바꾼 것만 봄
     awk -F'\t' '$5 == 1 { print "Template-Reviewed: " $1 }' "$X/dec"

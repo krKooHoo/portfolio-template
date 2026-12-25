@@ -84,9 +84,9 @@ flowchart LR
 
 ### 업데이트가 덜 된 레포 알아채기
 
-`docs/` 폴더가 없으면(이 파일과 README가 `docs/…`를 가리키는데 폴더가 없음) 예전 `/portfolio-update`로 한 번 받은 레포입니다 — 예전 명령은 `docs/`를 받지 않았습니다.
-세션에서 처음 알아챈 때 한 번, 하던 답 끝에 이렇게 알립니다: "템플릿의 안내 문서 폴더(`docs/`)가 아직 들어오지 않았습니다. `/portfolio-update`를 한 번 더 입력하면 들어옵니다(내 문서·데이터는 그대로입니다)."
-`/portfolio-update`는 직접 입력 전용이라 Claude가 실행하지 않습니다. 그동안 흐름을 물으면 `docs/2-workflow.md` 대신 템플릿 원본의 같은 문서(https://github.com/krKooHoo/portfolio-template/blob/main/docs/2-workflow.md, 폴더는 `…/tree/main/docs`)를 가리키고, 내용이 필요하면 그 주소에서 읽습니다.
+`docs/` 폴더나 `portfolio.html`이 없으면(일부러 지웠다고 하면 빼고) 예전 `/portfolio-update`로 한 번 받은 레포입니다 — 예전 명령은 자기가 모르는 새 파일을 받지 않았습니다.
+세션에서 처음 알아챈 때 한 번, 하던 답 끝에 이렇게 알립니다: "템플릿의 새 파일(<없는 것: `docs/`·`portfolio.html`>)이 아직 들어오지 않았습니다. `/portfolio-update`를 한 번 더 입력하면 들어옵니다(내 문서·데이터는 그대로입니다)."
+`/portfolio-update`는 직접 입력 전용이라 Claude가 실행하지 않습니다. `docs/`가 없는 동안 흐름을 물으면 `docs/2-workflow.md` 대신 템플릿 원본의 같은 문서(https://github.com/krKooHoo/portfolio-template/blob/main/docs/2-workflow.md, 폴더는 `…/tree/main/docs`)를 가리키고, 내용이 필요하면 그 주소에서 읽습니다.
 
 ---
 
@@ -106,7 +106,7 @@ flowchart LR
    디자인 변경 요청은 ① `profile.md`의 강조색 ② `theme/strings.tsv`(문구 표 — 절 이름·버튼·라벨 문구) ③ `/portfolio-theme`(레퍼런스 화면 → `theme/theme.css`, 색·모양·영문 글꼴) ④ `theme/my.css`(내 CSS — 글자 크기·여백·칸 배치를 조금) ⑤ `/portfolio-custom`(배치까지 새로 — 따라 할 레퍼런스 배치가 있으면 먼저 `/portfolio-layout` → `theme/layout.json`. 만든 페이지는 `profile.md`의 `첫 화면: custom`으로 첫 화면이 됨) 순으로 안내합니다.
    `theme/theme.css`·`theme/my.css`·`theme/strings.tsv`·`theme/layout.json`은 렌더러가 아니라 수강생의 파일입니다(테마는 `/portfolio-theme`, 배치 레퍼런스는 `/portfolio-layout`이 씀).
    **내 CSS**(`theme/my.css`)를 고쳐 달라고 하면 `.claude/skills/portfolio-theme/SKILL.md` §6을 따릅니다(페이지 이름 `[data-page="…"]`, 하지 말 것 네 가지, 고친 뒤 점검). 수강생이 `theme/theme.css`에 이미 쓴 규칙은 옮기거나 지우지 않습니다.
-   사용자가 요청해 `index.html`을 고쳤으면(「첫 화면」 표시 주석이 있을 때만) `portfolio.html`도 다시 만듭니다: `sed '/첫 화면: 여기부터/,/첫 화면: 여기까지/d' index.html > portfolio.html`
+   사용자가 요청해 `index.html`을 고쳤으면(「첫 화면」 표시 주석이 있고, 그 구역 밖에 다른 주소로 넘기는 줄(`location.replace`·`location.href =`·`http-equiv="refresh"` 등)이 없을 때만. 넘기는 줄이 있으면 `portfolio.html`은 그대로 둠) `portfolio.html`도 다시 만듭니다: `sed '/첫 화면: 여기부터/,/첫 화면: 여기까지/d' index.html > portfolio.html`
    **문구 표**는 UI 문구만 바꿉니다(사실·설명은 프로젝트 문서). 수강생이 직접 고치는 것이 기본이고, "고쳐 줘"라고 하면 그 줄의 맨 끝 "내 문구" 칸만 고칩니다
    (키·보이는 곳·기본 문구 칸, 칸 사이 탭은 그대로. `{name.deck}`처럼 점이 있는 자리표시는 다른 줄의 문구, `{n}`처럼 점이 없는 자리표시는 페이지가 넣는 값이라 지우지 않음).
    기본 문구 자체는 `assets/strings.js`(렌더러)에 있습니다.

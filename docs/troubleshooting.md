@@ -37,7 +37,7 @@
 |---|---|
 | 첫 화면을 `custom`으로 바꿨는데 원래 페이지가 나옴 | ① 주소가 `…/index.html`이 아니라 `…/`로 끝나는지 ② `profile.md`를 고친 뒤 `/portfolio-build`를 실행했는지 ③ `custom/index.html`이 있는지(배포라면 `custom/`과 `data/`를 commit · push했는지) 차례로 확인하세요. `index.html`을 내 페이지로 바꾼 레포에서는 이 설정이 적용되지 않습니다 → [첫 화면 고르기](tools/design.md#첫-화면-고르기) |
 | 첫 화면에 [PDF로 저장] 버튼이 없음 | 내가 만든 페이지라서입니다. 제출용 PDF는 `…/portfolio.html`에서 저장합니다 → [PDF로 제출하기](tools/export.md#pdf로-제출하기) |
-| `theme/my.css`에 썼는데 그대로임 | 예시 줄 앞뒤의 `/*`와 `*/`를 지웠는지, `[data-page="…"]`의 페이지 이름이 맞는지 보고 **Ctrl+F5** → [내 CSS로 고치기](tools/design.md#내-css로-고치기) |
+| `theme/my.css`에 썼는데 그대로임 | 예시 줄 앞뒤의 `/*`와 `*/`를 지웠는지, `[data-page="…"]`의 페이지 이름이 맞는지 보고 **Ctrl+F5**. `custom/` 페이지나 통째로 바꾼 `index.html`은 이 파일을 읽지 않으니 그 페이지 안에서 고치세요 → [내 CSS로 고치기](tools/design.md#내-css로-고치기) |
 | `theme/my.css`를 고친 뒤 PDF 쪽수가 늘거나, 휴대폰에서 옆으로 밀리거나, 슬라이드에 빨간 숫자가 늘어남 | → [내 CSS로 고치기](tools/design.md#내-css로-고치기)의 "하지 말 것" 표. 급하면 방금 넣은 규칙을 지우면 돌아옵니다 |
 | 슬라이드 글자를 키웠는데 몇 장면만 작음 | 자리가 모자란 장면은 카드 글자가 15px인 촘촘한 틀로 바뀝니다. 키우는 정도를 줄이거나 `/portfolio-edit`로 그 장면의 글을 줄이세요 |
 | `/portfolio-theme`가 `[멈춤]`이라고 하며 테마를 쓰지 않음 | `theme/theme.css`에 닫히지 않은 괄호·따옴표·주석이 있거나 파일이 UTF-8로 저장되지 않은 것입니다. 파일은 바뀌지 않았습니다. 메시지에 나온 줄을 고치거나 UTF-8로 다시 저장한 뒤 한 번 더 하세요 |

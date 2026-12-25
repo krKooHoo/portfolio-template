@@ -41,9 +41,9 @@ python .claude/skills/portfolio-theme/write-theme.py --reset theme/theme.css    
 1. [rules.md](rules.md)를 읽습니다(손잡이 표 §1 · 뽑는 순서 §2 · 대비 §3 · 고정 §4).
 2. 렌더러가 테마 파일을 싣는지 확인: `portfolio.html`(없으면 `index.html`)에 `theme/theme.css` 링크가 없으면 옛 렌더러입니다 → "먼저 `/portfolio-update`로 템플릿을 업데이트해 주세요"라고 안내하고 멈춥니다.
 3. 지금 `theme/theme.css`를 읽습니다. 손잡이(`--t-…`)가 이미 있으면 **이미 테마가 있는 것**입니다. 새 화면으로 덮어쓴다고 보고에 적습니다(손으로 고친 손잡이 값이 사라짐 — git으로 되돌릴 수 있음. 직접 쓴 규칙은 남음).
-   대화가 "버튼 덜 둥글게"처럼 **지금 테마를 조금 고치는 요청**이면 §3 대신 이렇게 하고, `check-theme.py theme/theme.css`로 점검한 뒤 §4로 갑니다.
+   대화가 "버튼 덜 둥글게"처럼 **지금 테마를 조금 고치는 요청**이면 §3 대신 이렇게 하고, `check-theme.py theme/theme.css`로 점검한 뒤 §4로 갑니다. 이때 `[고칠 것]` 가운데 이번에 고친 손잡이의 것만 고칩니다. 나머지(수강생이 직접 고른 목록 밖 글꼴·값 등)는 그대로 두고 보고에만 적습니다.
    - 먼저 `python .claude/skills/portfolio-theme/write-theme.py --tidy theme/theme.css` — 손잡이 값은 그대로 두고, 섞여 있던 직접 쓴 규칙만 「▼ 내 규칙」 줄 아래로 나눕니다.
-   - 그다음 rules.md §5에 맞는 손잡이 줄만 Edit로 고칩니다(줄이 없으면 `:root`에 더함. 손잡이가 하나도 없던 파일이면 필수 색은 rules.md §1 「비었을 때」 값으로 함께 적음).
+   - 그다음 rules.md §5에 맞는 손잡이 줄만 Edit로 고칩니다(줄이 없으면 「▼ 내 규칙」 줄 **위**의 `:root`에 더함. 그 위에 `:root`가 없으면 머리 주석과 `@import` 줄 다음, 「▼ 내 규칙」 줄 앞에 `:root { }`를 새로 만듦. 줄 아래의 `:root`에는 적지 않음. 손잡이가 하나도 없던 파일이면 필수 색은 rules.md §1 「비었을 때」 값으로 함께 적음).
 4. `profile.md`의 강조색을 읽어 둡니다(보고에서 비교).
 5. `data/portfolio.json`이 없으면 확인(§4)을 할 수 없습니다. 테마는 쓰되 보고에 "`/portfolio-build` 뒤 미리보기에서 확인해 주세요"라고 적습니다.
 6. **기본 상태 기록**: 미리보기를 띄워(§4-1) 프로젝트마다 슬라이드(`project.html?p=<id>`)의 `PFScene.report().audit` 개수를 적어 둡니다. 테마를 입힌 뒤 늘어난 것만 테마 탓으로 봅니다.
@@ -65,6 +65,7 @@ python .claude/skills/portfolio-theme/write-theme.py --reset theme/theme.css    
    - `[고칠 것]`은 rules.md §3의 방법(색상은 그대로, 밝기만 바탕 반대쪽으로)으로 고치고 다시 돌립니다. 입힌 뒤에 더 고칠 때는 `theme/theme.css`의 손잡이 줄만 Edit로 고칩니다. `[참고]`는 보고에 적습니다.
    - "직접 쓴 규칙이 손잡이와 섞여 있습니다"가 나오면 **규칙을 지우지 말고** `write-theme.py --tidy`를 돌립니다.
    - "「▼ 내 규칙」 아래에서 정한 손잡이"가 나오면 그 자리에서는 새 테마 대신 그 값이 보입니다. 손잡이 이름을 보고에 적고 지울지 묻습니다(묻지 않고 지우지 않음).
+   - "「▼ 내 규칙」 아래의 @import N개는 브라우저가 읽지 않습니다"가 나오면 전에는 보이던 수강생의 글꼴이 새 테마를 입히며 빠진 것일 수 있습니다. 보고에 적고, 그 줄을 `:root` 바로 위로 옮길지 묻습니다(묻지 않고 옮기지 않음).
    - "붙어 있던 설명 N개는 … 지웠습니다" 가운데 수강생이 적은 메모로 보이는 것이 있으면 보고에 옮겨 적습니다.
    - `[멈춤]`이 나오면(UTF-8이 아님, 괄호가 닫히지 않음 등) 파일은 바뀌지 않은 것입니다. 나온 줄을 보여 주고 어떻게 고치면 되는지 알린 뒤, 고쳐도 되는지 묻습니다. 끝낼 때 `theme/_new.css`가 남아 있으면 지웁니다.
 5. **Python이 없으면**(`python`도 `py`도 안 됨) 같은 일을 Edit로 직접 합니다. 파일을 통째로 다시 쓰지 않습니다.
@@ -110,6 +111,7 @@ python .claude/skills/portfolio-theme/write-theme.py --reset theme/theme.css    
 - 강조색: profile.md(#…) 대신 테마 색(#…)을 씁니다. 원래 색으로 → theme/theme.css의 --t-accent로 시작하는 줄을 모두 지우세요   (테마에 강조색이 없으면 이 줄 대신 "profile.md 강조색 그대로")
 - 옮기지 않은 것: 로고·문구·그림, 배치(…가 화면에 있었지만 배치는 그대로), 한글 글꼴
 - 직접 쓴 규칙 N개를 그대로 두었습니다. 예전 색을 직접 적은 규칙은 새 테마와 안 어울릴 수 있습니다   (있을 때만. 새 테마 대신 쓰이는 손잡이가 있으면 이름과 함께 "지울까요?")
+- 첫 화면은 직접 만든 페이지이고 theme/theme.css를 싣지 않아 바뀌지 않았습니다   (그럴 때만)
 - 일부러 다르게 둔 것: 인쇄(제출 PDF)는 흰 종이, 다이어그램은 밝은 판, 코드는 어두운 판
 - 참고: (있을 때만) 레퍼런스와 일부러·어쩔 수 없이 달라진 점 — 예: 레퍼런스는 작은 라벨이 고딕인데 큰 제목 글꼴(세리프)을 따라 라벨도 세리프
 - 점검: 대비 통과([참고] …) · 포트폴리오 페이지 넘침 0 · 슬라이드 N개 빨간 숫자 늘어남 0(원래 있던 것 n개는 /portfolio-build 리포트에서)
@@ -124,6 +126,8 @@ python .claude/skills/portfolio-theme/write-theme.py --reset theme/theme.css    
 색·모서리·광채·영문 글꼴은 손잡이(rules.md §5)가 먼저입니다. 더 큰 배치는 여기서 하지 않습니다: 따라 할 페이지가 있으면 `/portfolio-layout`(→ `/portfolio-custom`), 새로 그리려면 `/portfolio-custom`, 슬라이드 장면 하나의 틀·순서는 `/portfolio-edit`.
 
 1. 고칠 페이지(`portfolio.html` — 없으면 `index.html` · `project.html` · `doc.html`)에 `theme/my.css` 링크가 있는지 봅니다. 없으면 "먼저 `/portfolio-update`로 템플릿을 업데이트해 주세요"라고 안내하고 멈춥니다.
+   첫 화면 이야기면 `주소/`가 수강생이 직접 만든 페이지인지도 봅니다(`data/portfolio.json`의 `settings.home`이 `custom`, `index.html`에 다른 페이지로 넘기는 줄이 있음, 또는 `index.html`이 `assets/portfolio.js`를 싣지 않음). 그런 페이지는 `theme/my.css`를 읽지 않습니다.
+   어느 화면을 말하는지 분명하지 않으면 묻고, 직접 만든 페이지면 `my.css` 대신 그 파일(`custom/index.html` 또는 `index.html`)의 CSS에서 고쳐도 되는지 물은 뒤 요청한 곳만 고치고 그 주소에서 확인합니다.
 2. `theme/my.css`를 읽고 **그 안의 안내를 따라** 해당 페이지 자리에 규칙을 더합니다(Edit, 이미 있는 규칙은 그대로). 파일이 없으면 새로 만듭니다.
    선택자는 `assets/`의 CSS에서 실제 이름을 찾아 쓰고, 앞에 `[data-page="portfolio"]`·`[data-page="slides"]`·`[data-page="doc"]`를 붙입니다(같은 이름이 페이지끼리 겹침).
    `theme/theme.css`에 이미 있는 규칙을 `my.css`로 옮기지 않습니다(`theme.css`만 싣는 자기 페이지에서 풀림).
@@ -140,6 +144,6 @@ python .claude/skills/portfolio-theme/write-theme.py --reset theme/theme.css    
 ## 지키는 것
 
 - 레퍼런스의 **로고·회사/서비스 이름·문구·그림·아이콘을 옮기지 않습니다**(테마 파일 주석 포함). 색·모양·글꼴 인상만 가져옵니다. 남의 브랜드처럼 보이는 포트폴리오가 되면 안 됩니다.
-- `theme/theme.css`와 `theme/my.css` 말고는 고치지 않습니다. 배치·글자 크기·간격은 테마(손잡이)로 하지 않습니다: 작은 것은 `theme/my.css`(§6), 큰 배치는 `/portfolio-layout`(→ `/portfolio-custom`)이나 `/portfolio-custom`을 안내합니다.
+- `theme/theme.css`와 `theme/my.css` 말고는 고치지 않습니다(§6-1에서 동의받은 직접 만든 페이지는 예외). 배치·글자 크기·간격은 테마(손잡이)로 하지 않습니다: 작은 것은 `theme/my.css`(§6), 큰 배치는 `/portfolio-layout`(→ `/portfolio-custom`)이나 `/portfolio-custom`을 안내합니다.
 - 수강생이 `theme/theme.css`·`theme/my.css`에 직접 쓴 규칙은 지우거나 고치지 않습니다(고쳐 달라고 한 것만).
 - 커밋·push는 하지 않습니다(수강생이 확인한 뒤 직접).

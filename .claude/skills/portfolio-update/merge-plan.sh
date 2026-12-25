@@ -70,15 +70,20 @@ g log "$HEADC" --first-parent -m --format='C%x09%H' --raw --no-abbrev --no-renam
 [ -e "$X/my.order" ] || : > "$X/my.order"
 
 # 업데이트 커밋. 되돌린 것은 빼고, 되돌리기를 다시 되돌렸으면 살림(새것부터 보므로 한 번에 됨)
-#   U 커밋 템플릿판 · P 커밋 템플릿판 경로(Template-Reviewed) · V 업데이트를 되돌린 커밋
+#   U 커밋 템플릿판 · P 커밋 템플릿판 경로(Template-Reviewed) · V 업데이트를 되돌린 커밋 · X 되돌려진 커밋
+#   병합을 통째로 되돌렸으면(GitHub의 Revert 버튼) 그 병합이 들여온 커밋도 되돌린 것(pulled: 병합·들여온 커밋)
+g log "$HEADC" --format=%B --no-color --grep='^This reverts commit [0-9a-f]*, reversing' |
+  sed -n 's/^This reverts commit \([0-9a-f]\{40\}\), reversing.*$/\1/p' | LC_ALL=C sort -u |
+  while IFS= read -r m; do { g rev-list "$m^1..$m" 2>/dev/null || true; } | awk -v m="$m" '{ print m, $1 }'; done > "$X/pulled"
 g log "$HEADC" --topo-order --encoding=UTF-8 --no-color --format='%x01%H%n%B' --grep='^Template-Version: ' --grep='^This reverts commit ' |
   awk '
+    FILENAME == ARGV[1] { in_[$1] = in_[$1] " " $2; next }
     { sub(/\r$/, "") }
     substr($0, 1, 1) == "\001" { c = substr($0, 2); dead = (c in gone); v = ""; next }
-    /^This reverts commit / && !dead { t = $4; sub(/[^0-9a-f].*$/, "", t); gone[t] = 1; rev[c] = t; next }
+    /^This reverts commit / && !dead { t = $4; sub(/[^0-9a-f].*$/, "", t); n = split(t in_[t], q, " "); for (i = 1; i <= n; i++) { gone[q[i]] = 1; rev[c, i] = q[i] } next }
     /^Template-Version: [0-9a-f]+$/ && length($2) == 40 { upd[c] = 1; if (!dead && v == "") { v = $2; print "U\t" c "\t" v } next }
     /^Template-Reviewed: / && v != "" { print "P\t" c "\t" v "\t" substr($0, 20) }
-    END { for (c in rev) if (rev[c] in upd) print "V\t" c }' > "$X/upd"
+    END { for (c in gone) print "X\t" c; for (k in rev) if (rev[k] in upd) { split(k, q, SUBSEP); print "V\t" q[1] } }' "$X/pulled" - > "$X/upd"
 
 # 레포 전체의 기준 판 RB = 지난 업데이트의 판과 템플릿과 갈라진 커밋(MB) 중 나중 것
 MB=$(g merge-base "$HEADC" "$T" 2>/dev/null | head -n 1) || MB=
@@ -171,8 +176,8 @@ awk -F'\t' -v MB="$MB" -v Z=$ZERO '
   FILENAME == ARGV[3] { hist[$1, $2] = 1; ver[$2, ++vn[$2]] = $1; next }
   FILENAME == ARGV[4] { anc[$1] = 1; next }
   FILENAME == ARGV[5] { order[$1] = $2; next }
-  FILENAME == ARGV[6] { if ($1 == "U") u[++un] = $3; else if ($1 == "P" && !($4 in rc)) { rc[$4] = $2; rv[$4] = $3 } next }
-  FILENAME == ARGV[7] { if ($3 != Z) { k = ++hn[$4]; hb[$4, k] = $3; hs[$4, k] = $1 } next }
+  FILENAME == ARGV[6] { if ($1 == "U") u[++un] = $3; else if ($1 == "X") undone[$2] = 1; else if ($1 == "P" && !($4 in rc)) { rc[$4] = $2; rv[$4] = $3 } next }
+  FILENAME == ARGV[7] { if ($3 != Z && !($2 in undone)) { k = ++hn[$4]; hb[$4, k] = $3; hs[$4, k] = $1 } next }
   $3 !~ /^(edited|self|tpldel-edited)$/ { next }
   function put(b, how) { if (b != "" && !((id, b) in done)) { done[id, b] = 1; print id "\t" ++cn[id] "\t" b "\t" how } }
   { id = $1; p = $2
@@ -384,6 +389,8 @@ if [ -n "$PID" ]; then
     # 지금 index.html에서 첫 화면 구역만 뺀 것과 같으면 made
     if awk '/첫 화면: 여기부터/ { s = 1 } !s; /첫 화면: 여기까지/ { s = 0 }' "$X/m/$IID" | cmp -s - "$X/m/$PID"; then PAGE=made; fi
   fi
+  # 줄 끝(CRLF)만 다르고 템플릿 것과 같으면 다시 쓰지 않음
+  if awk -F'\t' '$2 == "portfolio.html" && $5 == $6 { ok = 1 } END { exit !ok }' "$X/edit"; then PAGE=same; fi
 fi
 
 # ---------- 계획 쓰기 ----------
@@ -402,6 +409,7 @@ awk -F'\t' -v OFS='\t' -v IGN=$ADDIGN -v LAUNCH="$LAUNCH" -v PAGE=$PAGE '
       else if (left[id] > 0) { a = "conflict"; x = "hunks=" left[id] }
       else { a = "merged"; if (both[id]) x = "both=" both[id] }
     }
+    if (a == "self" && h[id] == "reviewed" && b[id] == $5) a = "keep"
     if (a == "portfolio") x = PAGE
     print p, a, id, $4, (id in b ? b[id] : "-"), $5, (id in h ? h[id] : "-"), cr[id] + 0, $6, $7, x }' \
   "$X/base" "$X/work" "$X/left" "$X/edit" "$X/class" > "$W/plan.tsv"
@@ -422,11 +430,16 @@ if looking tpldel; then { g grep -F --no-color -f "$X/look.tpldel" "$HEADC" -- '
 if [ -s "$X/ref" ]; then
   awk -F'\t' -v OFS='\t' '
     FILENAME == ARGV[1] { n++; for_[n] = $1; from[n] = $2; file[n] = $3; text[n] = $0; next }
+    FILENAME == ARGV[3] { if ($1 == "P" && !($4 in pc)) pc[$4] = $2; next }
+    FILENAME == ARGV[4] { ord[$1] = $2; next }
+    FILENAME == ARGV[5] { if (!($4 in ln)) ln[$4] = $1; next }
     { row[++r] = $0; act[$1] = $2; s = $1; gsub(/\//, "__", s); real[s] = $1 }
     # 따옴표 바로 뒤에 경로가 나와야 "부르는 것"(주석에서 이름만 말한 것은 뺌)
     function called(s, p,   i, c) { while (i = index(s, p)) { c = substr(s, 1, i - 1); while (sub(/\.\.?\/$/, "", c)); if (c ~ /["\047`]$/) return 1; s = substr(s, i + length(p)) } return 0 }
     END {
       for (i = 1; i <= r; i++) { $0 = row[i]; hit = ""
+        # 지난 업데이트에서 "그대로 지워 두기"로 답한 파일은 다시 되살리지 않음
+        if ($2 == "left-out" && ($1 in pc) && (pc[$1] in ord) && ln[$1] > ord[pc[$1]]) { print; continue }
         for (k = 1; k <= n && hit == ""; k++) {
           if (for_[k] != $2) continue
           f = file[k]; if (from[k] == "merged") f = real[f]
@@ -440,7 +453,7 @@ if [ -s "$X/ref" ]; then
         if (hit != "") { $2 = ($2 == "left-out") ? "restore" : "tpldel-kept"; $11 = hit }
         print
       }
-    }' "$X/ref" "$W/plan.tsv" > "$X/plan2"
+    }' "$X/ref" "$W/plan.tsv" "$X/upd" "$X/my.order" "$X/my.hist" > "$X/plan2"
   mv "$X/plan2" "$W/plan.tsv"
 fi
 
