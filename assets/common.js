@@ -247,6 +247,7 @@ const PF = (() => {
       padding:8px 8px 8px 16px;border-radius:10px;border:1px solid #d9a400;background:#fff6d6;color:#3d2f00;font:500 14px/1.5 Pretendard,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.28)}
       .pf-stale p{margin:0;min-width:0;overflow-wrap:anywhere}.pf-stale button{flex:none;min-height:32px;padding:0 12px;border:1px solid #b58900;border-radius:7px;background:transparent;color:inherit;font:inherit;cursor:pointer}
       [data-page="slides"] .pf-stale{top:8px;bottom:auto} /* 슬라이드 아래에는 조작 띠가 있음 */
+      @media (max-width:1199.98px){[data-page="doc"] .pf-stale{bottom:72px}} /* 상세 문서의 [목차]·[↑] 버튼(doc.css .doc-fab) 위로 */
       @media print{.pf-stale{display:none!important}}</style><p>${msg} → <b>/portfolio-build</b>${list.some((x) => x[0] === 'profile.md') ? '(폴더 이름 없이)' : ''}를 다시 실행하면 반영됩니다(내 PC에서만 보이는 안내)</p><button type="button">닫기</button>`;
     bar.querySelector('button').addEventListener('click', () => bar.remove());
     document.body.appendChild(bar);

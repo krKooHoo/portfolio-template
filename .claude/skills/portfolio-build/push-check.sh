@@ -53,7 +53,7 @@ stamp() {
     --all) all=1; set --; for f in data/projects/*.json; do [ -f "$f" ] || continue; f=${f##*/}; set -- "$@" "${f%.json}"; done;;
     --home) l=$(me_line); [ -n "$l" ] && [ -f profile.md ] || return 0
       if [ "$(git cat-file blob "${l%% *}" 2>/dev/null | no_home)" != "$(no_home < profile.md)" ]; then
-        echo 'profile.md 지문은 그대로 두었습니다(첫 화면 말고도 바뀐 것이 있거나, 지난 빌드 때의 내용이 이 PC에 없음).'; return 0; fi
+        echo 'profile.md 지문은 그대로 두었습니다(첫 화면 말고도 바뀐 것이 있거나, 지난 빌드 때의 내용이 이 PC에 없음). 알림은 /portfolio-build(폴더 이름 없이)를 한 번 실행하면 없어집니다.'; return 0; fi
       all=1; set --;;
   esac
   mkdir -p data; [ -f "$F" ] || : > "$F"
