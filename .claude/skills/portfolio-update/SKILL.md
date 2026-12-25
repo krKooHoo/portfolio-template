@@ -32,7 +32,7 @@ Fork로 만든 레포든, 파일을 복사해 만든 레포든 똑같이 동작�
 | 없을 때만 | `theme/theme.css`, `theme/my.css`, `theme/strings.tsv` | 없을 때만 템플릿 것을 만듦(일부러 지웠으면 만들지 않음). 있으면 수강생의 것이라 바꾸지 않음 |
 | 금지 | `src/`, `profile.md`, `data/`, `custom/`, `theme/layout.json`, `report.md`, `report-intake.md`, 위 표에 없는 모든 경로 | 읽기만 하고 절대 바꾸지 않음 |
 
-나누고 합치는 일은 이 폴더의 두 스크립트가 합니다: `merge-plan.sh`(계획만, 파일을 바꾸지 않음), `apply.sh`(반영·커밋·취소). 같은 일을 git 명령으로 하나씩 대신하지 않습니다.
+나누고 합치는 일은 이 폴더의 두 스크립트가 합니다(되돌릴 때는 `last-update.sh`를 하나 더 씀, §8): `merge-plan.sh`(계획만, 파일을 바꾸지 않음), `apply.sh`(반영·커밋·취소). 같은 일을 git 명령으로 하나씩 대신하지 않습니다.
 `profile.md`·`data/`는 예전 형식 그대로도 새 렌더러에서 열리므로 바꿀 필요가 없습니다(바뀐 안내는 마무리에서 알려 줌).
 
 ## 1. 사전 확인
@@ -253,9 +253,9 @@ bash "$W/apply.sh" "$R" "$TPL" "$W" commit
 되돌리기는 템플릿에서 받지 않고 내 레포의 기록만 쓰므로 §2의 주소 확인은 하지 않습니다.
 
 - **커밋 전**(§5까지 하고 멈췄을 때): §6의 취소 명령(`apply.sh … abort`)을 씁니다. 임시 폴더를 모르거나 없어졌으면 `git -C "$R" status --short`의 목록이 업데이트가 바꾼 파일뿐인지 확인받은 뒤 그 경로만 `git -C "$R" restore --source=HEAD --staged --worktree -- <경로…>`로 되돌립니다.
-- **커밋 후**: 먼저 §1의 사전 확인을 똑같이 합니다(커밋하지 않은 변경이 있으면 멈춤). `git -C "$R" log --format=%H --grep='^Template-Version: '`의 위부터 보면서, 그 커밋을 되돌린 커밋(`git -C "$R" log --format=%h --grep="This reverts commit <그 커밋 sha>"`)이 있으면 건너뛴 첫 커밋이 되돌릴 업데이트입니다.
-  `git -C "$R" log -1 --format='%h %s' <그 커밋>`을 보여 주고, 동의하면 `git -C "$R" revert --no-edit <그 커밋>`.
-  찾지 못하면(업데이트 커밋이 없거나 모두 되돌림) "되돌릴 업데이트가 없습니다"라고 알리고 끝냅니다. 한 번 더 실행하면 그 앞의 업데이트가 되돌려집니다(한 번에 하나씩).
+- **커밋 후**: 먼저 §1의 사전 확인을 똑같이 합니다(커밋하지 않은 변경이 있으면 멈춤). `bash "$R/.claude/skills/portfolio-update/last-update.sh" "$R"`에 나온 커밋이 되돌릴 업데이트입니다(이미 되돌린 것은 건너뜀. GitHub의 Revert 버튼으로 되돌린 것도 포함).
+  그 커밋을 보여 주고, 동의하면 `git -C "$R" revert --no-edit <그 커밋>`.
+  아무것도 나오지 않으면(업데이트 커밋이 없거나 모두 되돌림) "되돌릴 업데이트가 없습니다"라고 알리고 끝냅니다. 한 번 더 실행하면 그 앞의 업데이트가 되돌려집니다(한 번에 하나씩).
   - 충돌로 멈췄는데 겹친 파일(`git -C "$R" diff --name-only --diff-filter=U`)이 `theme/` 아래 파일뿐이면(업데이트가 만든 `theme/my.css` 등에 그 뒤 직접 쓴 경우) 내 파일을 남기고 이어 갑니다: `git -C "$R" add -- <그 파일…>` 뒤 `git -C "$R" -c core.editor=true revert --continue`.
     "직접 쓰신 `theme/…` 파일은 남겨 두었습니다"라고 알리고, 되돌린 `index.html`에 `theme/my.css` 줄이 없으면 "예전 페이지는 `theme/my.css`를 읽지 않아 거기 쓴 규칙은 다시 업데이트할 때까지 보이지 않습니다"를 덧붙입니다.
   - 그 밖의 파일에서 충돌로 멈추면(업데이트 뒤 같은 파일을 다시 고친 경우) `git -C "$R" revert --abort`로 원래대로 돌리고, 어떤 파일이 겹쳤는지 알린 뒤 멈춥니다.

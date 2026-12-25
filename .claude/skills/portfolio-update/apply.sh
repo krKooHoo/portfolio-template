@@ -113,6 +113,15 @@ build() {
     # portfolio.html: 결과 index.html에서 첫 화면 구역만 뺀 것. index.html이 내 페이지이거나 넘기는 줄이 있으면 템플릿 것
     # 템플릿 페이지가 싣는 assets/·theme/ 파일을 하나라도 안 싣는 index.html이면 이 주소까지 깨지므로 그때도 템플릿 것
     function loads(s, set,   m) { while (match(s, /(src|href)=["\047](\.\/)?(assets|theme)\/[^"\047?#]+/)) { m = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); sub(/^[a-z]+=["\047](\.\/)?/, "", m); set[m] = 1 } }
+    # 주석 밖의 글자만. 여러 줄 주석은 inc로 다음 줄까지 이어 봄
+    function visible(s,   i, out) {
+      out = ""
+      while (1) {
+        if (inc) { if (!(i = index(s, "-->"))) return out; s = substr(s, i + 3); inc = 0 }
+        if (!(i = index(s, "<!--"))) return out s
+        out = out substr(s, 1, i - 1); s = substr(s, i + 4); inc = 1
+      }
+    }
     function portfolio(   i, s, on, open, shut, away, note, has, need, m, draws, miss) {
       split(last, f, "\t"); p = f[1]; v = answer(p, "*", 0); id = "p.html"
       if (v == "file") { print p ": 다시 만드는 파일이라 file로 답할 수 없음" > (X "/bad"); v = "" }
@@ -122,12 +131,12 @@ build() {
       if (iop == "mine" && ia != "keep" && ia != "same") note = ia == "left-out" ? "" : "index.html이 내 페이지라"
       else if (iop == "new" || (iop == "mine" && ia == "keep")) {
         for (i = 1; i <= pn; i++) { s = page[i]
-          if (s !~ /<!--[^>]*(src|href)=/) loads(s, has)
+          loads(visible(s), has)
           if (index(s, "첫 화면: 여기부터")) { open++; on = 1 }
           if (!on) { keep[i] = 1; if (redirect(s)) away = 1 }
           if (index(s, "첫 화면: 여기까지")) { shut++; on = 0 }
         }
-        while ((getline s < (X "/tpl.page")) > 0) loads(s, need)
+        inc = 0; while ((getline s < (X "/tpl.page")) > 0) loads(visible(s), need)
         draws = ("assets/portfolio.js" in has); for (m in need) if (!(m in has)) miss = 1
         if (!draws) note = "index.html이 내 페이지라"
         else if (miss) note = "index.html이 새 페이지에 필요한 CSS·JS 파일을 다 싣지 않아"
@@ -210,7 +219,11 @@ write)
   fi
   g ls-files --others > "$X/others"
   # 무시 목록(.gitignore)에 있는 파일은 read-tree가 말없이 덮어쓰므로 먼저 멈춤
-  CLASH=$(awk -F'\t' 'FILENAME == ARGV[1] { had[$0] = 1; next } $1 == "A" && ($2 in had) { print "    " $2 }' "$X/others" "$X/changes")
+  # 부모 폴더 자리에 있는 파일(docs)이나 새 파일 자리에 있는 폴더(portfolio.html/)도 함께 지워지므로 같이 봄
+  CLASH=$(awk -F'\t' '
+    function up(p) { return sub(/\/[^\/]*$/, "", p) ? p : "" }
+    FILENAME == ARGV[1] { if ($1 == "A") { add[$2] = 1; for (p = up($2); p != ""; p = up(p)) dir[p] = 1 } next }
+    { sub(/\/$/, ""); hit = ($0 in add) || ($0 in dir); for (p = up($0); p != "" && !hit; p = up(p)) hit = (p in add); if (hit) print "    " $0 }' "$X/changes" "$X/others")
   [ -z "$CLASH" ] || { echo "[git에 올리지 않은 내 파일이 같은 자리에 있음]"; echo "$CLASH"; die "덮어쓰지 않으려고 멈췄습니다. 아무것도 바꾸지 않았습니다. 위 파일을 커밋하거나(무시 목록에 있으면 git add -f) 다른 곳으로 옮긴 뒤 다시 합니다."; }
   # 두 갈래 read-tree: 바꿀 자리에 커밋하지 않은 것이 있으면 하나도 바꾸지 않고 거절함
   if ! g read-tree -m -u HEAD "$NEW"; then

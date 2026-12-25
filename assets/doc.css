@@ -175,9 +175,9 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
 .mmd .mermaid { display: flex; justify-content: center; padding: 16px; border: 1px solid var(--diagram-bg); border-radius: calc(var(--r) * .7); overflow-x: auto; background: var(--diagram-bg); }
 .mmd .mermaid svg { display: block; max-width: 100%; height: auto; }
 /* 다이어그램 안의 글자는 본문 규칙(.md p·li·strong·a, 인쇄 10.5pt)을 받지 않고 Mermaid가 정한 색·크기 그대로(판이 밝아 본문 색이면 읽히지 않음) */
-/* #pf는 없는 이름: theme/my.css의 [data-page="doc"] .md p 같은 규칙보다 앞서게 하려고 넣음 */
-.mmd .mermaid :is(p, li, strong, a, #pf) { color: inherit; font-size: inherit; line-height: inherit; }
-.mmd .mermaid :is(p, #pf) { margin: 0; }
+/* 클래스를 세 번 겹쳐 theme/my.css의 [data-page="doc"] .md p 같은 규칙보다 앞서게 함(id로 올리면 다이어그램의 themeCSS까지 덮음) */
+.mmd .mermaid.mermaid.mermaid :is(p, li, strong, a) { color: inherit; font-size: inherit; line-height: inherit; }
+.mmd .mermaid.mermaid.mermaid p { margin: 0; }
 .mmd-bar { contain: inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 12px; margin-top: 6px; font-size: 13px; }
 .mmd-src summary { color: var(--muted); cursor: pointer; font-weight: 600; }
 .mmd-src pre { margin: 8px 0 0; max-height: 320px; overflow: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; }

@@ -68,6 +68,12 @@ g log "$HEADC" --first-parent -m --format='C%x09%H' --raw --no-abbrev --no-renam
     /^C\t/ { c = $2; print c "\t" ++n > O; next }
     /^:/ && scope($2) { split($1, m, " "); print n "\t" c "\t" m[4] "\t" $2 }' > "$X/my.hist"
 [ -e "$X/my.order" ] || : > "$X/my.order"
+# 병합(PR·git pull)으로 들어온 커밋에는 그것을 들여온 병합 커밋의 순서를 줌. 자식이 먼저 나오므로 한 번에 됨
+g log "$HEADC" --topo-order --no-color --format='%H %P' |
+  awk -v O="$X/my.order" '
+    BEGIN { while ((getline s < O) > 0) { split(s, a, "\t"); at[a[1]] = a[2]; line[a[1]] = 1 } close(O) }
+    { if (!($1 in line)) print $1 "\t" at[$1] >> O
+      for (i = 2; i <= NF; i++) if (!($i in line) && at[$i] + 0 < at[$1] + 0) at[$i] = at[$1] }'
 
 # 업데이트 커밋. 되돌린 것은 빼고, 되돌리기를 다시 되돌렸으면 살림(새것부터 보므로 한 번에 됨)
 #   U 커밋 템플릿판 · P 커밋 템플릿판 경로(Template-Reviewed) · V 업데이트를 되돌린 커밋 · X 되돌려진 커밋
@@ -100,10 +106,11 @@ if [ -n "$RB" ] && ! now "$RB" > "$X/base.now" 2>/dev/null; then RB=$MB; [ -z "$
 say "파일을 비교하는 중 (2/4)"
 awk -F'\t' -v Z=$ZERO -v RB="$RB" '
   FILENAME == ARGV[1] { hist[$1, $2] = 1; known[$2] = 1; next }
-  FILENAME == ARGV[2] { if ($1 == "V") undo[$2] = 1; next }
-  FILENAME == ARGV[3] { inbase[$3] = 1; next }
-  FILENAME == ARGV[4] { if (!($4 in last)) { last[$4] = $3; lastc[$4] = $2 } if ($3 != Z) held[$4] = 1; next }
-  FILENAME == ARGV[5] { tb[$3] = $2; tm[$3] = $1; all[$3] = 1; next }
+  FILENAME == ARGV[2] { ord[$1] = $2; next }
+  FILENAME == ARGV[3] { if ($1 == "V") undo[ord[$2]] = 1; next }
+  FILENAME == ARGV[4] { inbase[$3] = 1; next }
+  FILENAME == ARGV[5] { if (!($4 in last)) { last[$4] = $3; lastc[$4] = $1 } if ($3 != Z) held[$4] = 1; next }
+  FILENAME == ARGV[6] { tb[$3] = $2; tm[$3] = $1; all[$3] = 1; next }
   { mb[$3] = $2; mm[$3] = $1; all[$3] = 1 }
   # 일부러 지운 파일: 기준 판에 있었고, 내 레포에 있던 적이 있고, 업데이트를 되돌리면서 사라진 것이 아님
   function removed(p) { return (p in held) && (RB == "" || (p in inbase)) && !(last[p] == Z && (lastc[p] in undo)) }
@@ -123,7 +130,7 @@ awk -F'\t' -v Z=$ZERO -v RB="$RB" '
       if (m != "-" && mm[p] !~ /^100/ && a != "same") a = "odd"
       print p "\t" a "\t" m "\t" t "\t" (p in mm ? mm[p] : "-") "\t" (p in tm ? tm[p] : "-")
     }
-  }' "$X/tpl.hist" "$X/upd" "$X/base.now" "$X/my.hist" "$X/tpl.now" "$X/my.now" | LC_ALL=C sort |
+  }' "$X/tpl.hist" "$X/my.order" "$X/upd" "$X/base.now" "$X/my.hist" "$X/tpl.now" "$X/my.now" | LC_ALL=C sort |
   awk -F'\t' '
     # 번호가 필요한 것: 내용을 열어 봐야 하는 파일. js는 node --check가 알아보게 확장자를 붙임
     { id = "-" }

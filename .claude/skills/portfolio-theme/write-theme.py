@@ -336,8 +336,16 @@ def describe(t):
     imports = sum(k == 'import' for k, _ in t.head)
     if count: out.append(f'직접 쓴 규칙 {count}개를 「▼ 내 규칙」 줄 아래에 그대로 두었습니다. 예전 색을 직접 적은 규칙은 새 테마와 안 어울릴 수 있습니다')
     if imports: out.append(f'직접 넣은 @import {imports}개를 파일 위쪽에 그대로 두었습니다')
-    dead = [g for g in parse(t.tail) if g.kind == 'at' and at_name(t.tail, g) == '@import'] if any(k in ('root', 'mine', 'namespace') for k, _ in t.head) else []
-    if dead: out.append(f'「▼ 내 규칙」 아래의 @import {len(dead)}개는 브라우저가 읽지 않습니다(@import는 규칙보다 앞에 있어야 함). 쓰려면 :root 위로 옮기세요')
+    # @import는 앞에 주석·@charset·다른 @import(첫 @import 전에는 @layer 이름;도)만 있을 때 읽힘
+    blocked = any(k in ('root', 'mine', 'namespace') for k, _ in t.head)
+    imported, dead = any(k in ('font', 'import') for k, _ in t.head), 0
+    for g in parse(t.tail or ''):
+        name = at_name(t.tail, g) if g.kind == 'at' else ''
+        if name == '@import':
+            dead += blocked
+            imported = True
+        elif g.kind not in ('comment', 'space') and name != '@charset' and (name != '@layer' or imported): blocked = True
+    if dead: out.append(f'「▼ 내 규칙」 아래의 @import {dead}개는 브라우저가 읽지 않습니다(@import는 규칙보다 앞에 있어야 함). 쓰려면 :root 위로 옮기세요')
     if over:
         by = {}
         for k, places in over.items():

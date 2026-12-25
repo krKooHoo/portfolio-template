@@ -126,7 +126,7 @@ python .claude/skills/portfolio-theme/write-theme.py --reset theme/theme.css    
 색·모서리·광채·영문 글꼴은 손잡이(rules.md §5)가 먼저입니다. 더 큰 배치는 여기서 하지 않습니다: 따라 할 페이지가 있으면 `/portfolio-layout`(→ `/portfolio-custom`), 새로 그리려면 `/portfolio-custom`, 슬라이드 장면 하나의 틀·순서는 `/portfolio-edit`.
 
 1. 고칠 페이지(`portfolio.html` — 없으면 `index.html` · `project.html` · `doc.html`)에 `theme/my.css` 링크가 있는지 봅니다. 없으면 "먼저 `/portfolio-update`로 템플릿을 업데이트해 주세요"라고 안내하고 멈춥니다.
-   첫 화면 이야기면 `주소/`가 수강생이 직접 만든 페이지인지도 봅니다(`data/portfolio.json`의 `settings.home`이 `custom`, `index.html`에 다른 페이지로 넘기는 줄이 있음, 또는 `index.html`이 `assets/portfolio.js`를 싣지 않음). 그런 페이지는 `theme/my.css`를 읽지 않습니다.
+   첫 화면 이야기면 `주소/`가 수강생이 직접 만든 페이지인지도 봅니다(`data/portfolio.json`의 `settings.home`이 `custom`, `index.html`의 「첫 화면: 여기부터 ~ 여기까지」 구역 **밖에** 다른 페이지로 넘기는 줄이 있음, 또는 `index.html`이 `assets/portfolio.js`를 싣지 않음). 그런 페이지는 `theme/my.css`를 읽지 않습니다.
    어느 화면을 말하는지 분명하지 않으면 묻고, 직접 만든 페이지면 `my.css` 대신 그 파일(`custom/index.html` 또는 `index.html`)의 CSS에서 고쳐도 되는지 물은 뒤 요청한 곳만 고치고 그 주소에서 확인합니다.
 2. `theme/my.css`를 읽고 **그 안의 안내를 따라** 해당 페이지 자리에 규칙을 더합니다(Edit, 이미 있는 규칙은 그대로). 파일이 없으면 새로 만듭니다.
    선택자는 `assets/`의 CSS에서 실제 이름을 찾아 쓰고, 앞에 `[data-page="portfolio"]`·`[data-page="slides"]`·`[data-page="doc"]`를 붙입니다(같은 이름이 페이지끼리 겹침).
