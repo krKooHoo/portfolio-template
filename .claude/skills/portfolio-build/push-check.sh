@@ -5,7 +5,7 @@
 #   tr -d '\r' < .claude/skills/portfolio-build/push-check.sh | sh -s -- <명령>
 #
 #   stamp <폴더>… | --all   지문 적기(빌드가 deck-edits.py apply 바로 뒤에 부름. 장면만 고쳤을 때는 부르지 않음). 빌드 결과가 없는 폴더 이름이 있으면 종료 1
-#   stamp --profile         profile.md 줄만 다시 적기(profile.md와 data/를 함께 고쳐 다시 빌드할 것이 없을 때. 적힌 줄이 없으면 아무것도 안 함)
+#   stamp --home            첫 화면만 바꾼 뒤(/portfolio-custom) profile.md 줄만 다시 적기. 다른 것도 바뀌었거나 지난 빌드 때의 내용을 찾지 못하면 그대로 둠
 #   check                   작업 폴더와 마지막 커밋을 봄. 할 일이 있으면 종료 1
 #   status                  훅을 물어볼지: ask | installed | off | blocked: <이유>(이유는 한 번만 나오고 다음부터 off)
 #   install | uninstall | off   훅 넣기 · 빼기 · 다시 묻지 않기
@@ -26,8 +26,10 @@ tr()   { LC_ALL=C command tr "$@"; }
 grep() { LC_ALL=C command grep "$@"; }
 sed()  { LC_ALL=C command sed "$@"; }
 hash() { tr -d '\r' | git hash-object --stdin; }                       # 표준 입력의 지문
+me_line() { tr -d '\r' 2>/dev/null < "$F" | grep '^[0-9a-f]* profile\.md$' | head -n 1; }      # 작업 폴더의 profile.md 줄
 line() { tr -d '\r' 2>/dev/null < "$F" | grep -F " src/$1/" | head -n 1; }                    # 작업 폴더의 그 폴더 줄
-line_at() { git show "$1:$F" 2>/dev/null | tr -d '\r' | grep -F " src/$2/" | head -n 1; }     # 커밋 $1의 그 폴더 줄
+P=                                                                      # git 레포 맨 위에서 여기까지의 경로(맨 위면 빈 글자, check만 채움)
+line_at() { git show "$1:$P$F" 2>/dev/null | tr -d '\r' | grep -F " src/$2/" | head -n 1; }     # 커밋 $1의 그 폴더 줄
 
 # 그 프로젝트의 문서 이름: 빌드가 적은 doc → 없으면 빌드 §1과 같은 순서
 doc_of() {
@@ -41,12 +43,18 @@ built_here() {
   l=$(line "$1"); [ -n "$l" ] && [ -f "${l#* }" ] && [ "${l%% *}" = "$(hash < "${l#* }")" ]
 }
 
+no_home() {                                                             # 첫 화면 설정 줄과 빈 줄을 뺀 profile.md
+  tr -d '\r' | grep -v -e '첫 화면:' -e '포트폴리오 = 원래' -e '^## 페이지 설정' -e '^[[:space:]]*$'
+}
 stamp() {
   w=; git rev-parse --git-dir >/dev/null 2>&1 && w=-w
   all= miss=
   case $1 in
     --all) all=1; set --; for f in data/projects/*.json; do [ -f "$f" ] || continue; f=${f##*/}; set -- "$@" "${f%.json}"; done;;
-    --profile) grep -q ' profile\.md' 2>/dev/null < "$F" || return 0; all=1; set --;;
+    --home) l=$(me_line); [ -n "$l" ] && [ -f profile.md ] || return 0
+      if [ "$(git cat-file blob "${l%% *}" 2>/dev/null | no_home)" != "$(no_home < profile.md)" ]; then
+        echo 'profile.md 지문은 그대로 두었습니다(첫 화면 말고도 바뀐 것이 있거나, 지난 빌드 때의 내용이 이 PC에 없음).'; return 0; fi
+      all=1; set --;;
   esac
   mkdir -p data; [ -f "$F" ] || : > "$F"
   for id; do
@@ -66,10 +74,10 @@ stamp() {
 put() {
   tr -d '\r' < "$F" | { done=
     while IFS= read -r l; do
-      case $l in
-        *"$1"*) [ -z "$done" ] && [ -n "$2" ] && printf '%s\n' "$2"; done=1; continue;;
-        *' src/'*) i=${l#* src/}; [ -f "data/projects/${i%%/*}.json" ] || continue;;
-        '') continue;;
+      case " ${l#* }" in
+        "$1"*) [ -z "$done" ] && [ -n "$2" ] && printf '%s\n' "$2"; done=1; continue;;
+        ' src/'*) i=${l#* src/}; [ -f "data/projects/${i%%/*}.json" ] || continue;;
+        ' ') continue;;
       esac
       printf '%s\n' "$l"
     done
@@ -86,12 +94,22 @@ report() {
   say '프로젝트 문서가 없어졌거나 이름이 바뀌었습니다:' "$gone" '파일 이름을 확인하고 /portfolio-build → 커밋 → push'
   say '다시 빌드했지만 아직 다 커밋하지 않았습니다:' "$half" 'src/와 data/를 함께 커밋 → push'
 }
+# 다시 빌드했지만 커밋에 다 없는 프로젝트. 이름의 대소문자만 다르면(Windows에서 이름을 바꿈) git이 바뀐 것으로 보지 않아 커밋해도 그대로이므로 따로 알림
+pend() {                                                                # pend <data 파일> <문서>
+  for q; do
+    [ -n "$(git ls-files -- "$q")" ] && continue
+    c=$(command git -c core.quotepath=false ls-files -- ":(icase,literal)$q" 2>/dev/null | head -n 1)
+    [ -n "$c" ] && { add cased "$id (git에는 $c)"; return; }
+  done
+  add half "$id"
+}
 add() { eval "$1=\"\${$1:+\$$1
 }  - \$2\""; }                                                          # add <변수> <폴더>
 
 check() {
-  changed= gone= half= none= has= todo=
-  if git cat-file -e "HEAD:$F" 2>/dev/null; then has=1; elif [ -f "$F" ] && git rev-parse -q --verify HEAD >/dev/null 2>&1; then todo=1; fi
+  changed= gone= half= cased= none= has= todo=
+  P=$(git rev-parse --show-prefix 2>/dev/null)
+  if git cat-file -e "HEAD:$P$F" 2>/dev/null; then has=1; elif [ -f "$F" ] && git rev-parse -q --verify HEAD >/dev/null 2>&1; then todo=1; fi
   for f in data/projects/*.json; do
     [ -f "$f" ] || continue
     id=${f##*/}; id=${id%.json}; l=$(line "$id")
@@ -100,14 +118,16 @@ check() {
     if ! built_here "$id"; then add changed "$id"; continue; fi
     h=$(line_at HEAD "$id")                                           # 여기부터는 다시 빌드한 것. 커밋까지 됐는가
     if [ -z "$h" ]; then                                              # 커밋에 그 줄이 없음: 문서만 커밋하고 새 data 파일을 빠뜨렸는가
-      [ -n "$has" ] && [ "${l%% *}" = "$(git show "HEAD:${l#* }" 2>/dev/null | hash)" ] && add half "$id"
+      [ -n "$has" ] && [ "${l%% *}" = "$(git show "HEAD:$P${l#* }" 2>/dev/null | hash)" ] && pend "$f"
       continue
     fi
-    git cat-file -e "HEAD:$f" 2>/dev/null && git cat-file -e "HEAD:${h#* }" 2>/dev/null && [ "${h%% *}" = "$(git show "HEAD:${h#* }" | hash)" ] || add half "$id"
+    git cat-file -e "HEAD:$P$f" 2>/dev/null && git cat-file -e "HEAD:$P${h#* }" 2>/dev/null && [ "${h%% *}" = "$(git show "HEAD:$P${h#* }" | hash)" ] || pend "$f" "${l#* }"
   done
-  p=$(tr -d '\r' 2>/dev/null < "$F" | grep ' profile\.md$' | head -n 1)
+  p=$(me_line)
   me=; [ -n "$p" ] && [ -f profile.md ] && [ "${p%% *}" != "$(hash < profile.md)" ] && me='  - profile.md'
-  out=$(report; say '내 정보가 마지막 전체 빌드 뒤에 바뀌었습니다:' "$me" '/portfolio-build(폴더 이름 없이) → 커밋 → push')
+  out=$(report
+    say '이름의 대소문자가 git에 있는 것과 다릅니다(배포한 페이지에서 열리지 않습니다):' "$cased" 'git rm -r --cached로 예전 이름의 src/<폴더>와 data/projects/<폴더>.json을 빼고, src/와 data/를 함께 커밋 → push'
+    say '내 정보가 마지막 전체 빌드 뒤에 바뀌었습니다:' "$me" '/portfolio-build(폴더 이름 없이) → 커밋 → push')
   [ -n "$out" ] && printf '%s\n' "$out" | sed 1d
   [ -n "$none" ] && printf '참고: 아직 확인할 수 없는 프로젝트(다음 /portfolio-build부터 확인합니다): %s\n' "$none"
   [ -n "$todo" ] && echo "참고: $F 파일이 아직 커밋에 없습니다. 커밋할 때 data/ 폴더를 통째로 넣으세요(없으면 push 전 확인이 동작하지 않습니다)."
@@ -197,5 +217,5 @@ cmd=$1; [ $# -gt 0 ] && shift
 case $cmd in
   stamp|check|hook|status|install|uninstall) "$cmd" "$@";;
   off) git config portfolio.pushcheck off;;
-  *) echo '사용법: push-check.sh stamp <폴더>… | stamp --all | stamp --profile | check | status | install | uninstall | off' >&2; exit 2;;
+  *) echo '사용법: push-check.sh stamp <폴더>… | stamp --all | stamp --home | check | status | install | uninstall | off' >&2; exit 2;;
 esac
