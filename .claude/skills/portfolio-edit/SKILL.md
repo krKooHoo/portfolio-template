@@ -99,7 +99,7 @@ argument-hint: "[프로젝트 폴더] [장면 — #s= 주소·제목 일부·번
 **배치 말 → 칸**: "그림을 왼쪽에 크게" → `--place left --ratio large` · "글 칸을 넓게" → `--ratio small` · "그림을 아래로" → `--place bottom` · "두 그림을 나란히" → `--visuals row` · "쌓아서" → `--visuals col` · "자동으로" → `--auto`.
 - `--ratio`는 그림이 왼쪽이나 오른쪽일 때만 쓰입니다. 어느 쪽인지 말하지 않았으면 미리보기에서 지금 쪽을 보고 함께 적습니다. 지금 위아래 배치이거나 미리보기를 볼 수 없으면 `left`를 제안하고, **그림의 쪽이 바뀐다고 장면 카드에 적습니다**.
 - 폭은 세 단계뿐입니다(그림 45 · 58 · 70%). "60%로"처럼 숫자로 말하면 가까운 단계를 제안합니다.
-- 글이나 다른 그림까지 함께 바꾸는 요청이면 그것은 `pin`으로, 배치는 `arrange`로 따로 합니다.
+- 글이나 다른 그림까지 함께 바꾸는 요청이면 그것은 `pin`으로 먼저 다 채우고, 배치는 그 뒤에 `arrange`로 따로 합니다.
 
 그다음 `apply <폴더>`. 출력 처리:
 - `[필수]` → 그 장면은 반영되지 않았습니다. 원인(원문에 없는 verbatim 글, 규칙 위반 등)을 고쳐 다시 `apply`. 고칠 수 없으면 수강생에게 이유를 쉬운 말로 알림.
@@ -111,7 +111,7 @@ argument-hint: "[프로젝트 폴더] [장면 — #s= 주소·제목 일부·번
 `project.html?p=<폴더>#s=<장면 id>`를 열어(이미 떠 있으면 새로고침) `await PFScene.whenReady()` 뒤 `PFScene.report()`에서 **그 장면**(과 나뉜 장면)의
 `audit`(잘림·`visual-*`)과 `info.notes`(채움률·다이어그램 글자)를 봅니다. 브라우저 도구가 있으면 장면 캡처를 보여 줍니다.
 - `visual-missing`·`visual-ambiguous`·`visual-changed`가 그 장면에 있으면 참조(`sectionPath`·`n`·`fp`)를 고쳐 다시 `apply` → 0건이 될 때까지.
-- 배치를 골랐으면: `info.notes`에 그 장면의 `arrange-relaxed`가 있으면 고른 대로 다 들어가지 않아 무엇을 풀었는지(`detail`) 알립니다. 그림이 전보다 작아졌으면(`detail`의 "고른 배치 때문에 작아짐") 자동으로 되돌릴지 묻습니다.
+- 배치를 골랐으면: `info.notes`에 그 장면의 `arrange-relaxed`가 있으면 고른 대로 다 들어가지 않아 무엇을 풀었는지(`detail`) 알립니다. 그림이 자동 배치보다 작아졌으면(그 장면 요소의 `data-pf-arrange`가 `small` — `document.getElementById('d-<key>').dataset.pfArrange`, headless는 받은 DOM의 같은 속성) 자동으로 되돌릴지 묻습니다.
 - `clipped`면 시각 자료·요점을 줄이거나 나누기를 제안합니다.
 
 ## 7. report.md 기록과 마무리

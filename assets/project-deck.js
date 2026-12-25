@@ -288,6 +288,7 @@
       const myId = ci ? `${sid}-${ci + 1}` : sid;
       const list = vis.filter((v) => mine.has(v) || (!ci && !ranges.has(v)));       // 나뉜 뒤쪽 장면은 코드만
       const me = { ...sl, points: ci ? [] : sl.points || [], layout: ci ? 'full' : sl.layout, arrange: ci ? null : sl.arrange };   // 고른 배치는 첫 장면만
+      if (!ci && ['row', 'col'].includes(sl.arrange?.visuals) && vis.length > 1 && list.length < 2) PF.note(sid, 'arrange-relaxed', 'visuals', '코드가 길어 장면을 나누어, 고른 나란히·쌓기를 쓰지 못함');
       out.push(...fitSlide(me, list, myId, part, (v) => mine.get(v) || null, meta));
     });
     return out;
@@ -320,7 +321,9 @@
       const got = pick(list);
       if (!got) continue;
       if (loose) relaxed(loose);
-      got.s.dataset.pfArrange = (pick(V)?.sc ?? -Infinity) > got.sc + 0.05 ? 'small' : 'ok';     // small = 자동 배치보다 시각 자료가 작게 보임(noteFill)
+      const auto = pick(V);
+      got.s.dataset.pfArrange = (auto?.sc ?? -Infinity) > got.sc + 0.05 ? 'small' : 'ok';     // small = 자동 배치보다 시각 자료가 작게 보임(noteFill)
+      if (auto) got.s.dataset.pfAutoFill = PF.fillOf(auto.s).toFixed(2);                       // 자동 배치였을 때의 채움률(noteFill)
       return [got.s];
     }
     const best = pick(V);

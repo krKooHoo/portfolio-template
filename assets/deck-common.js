@@ -209,7 +209,7 @@
   }
   // 최종 장면들의 참고 지표: 채움률 60% 미만(표지·목차·장 표지 같은 bare 장면은 레이아웃이 정하므로 빼고), 다이어그램 실효 글자 10px 미만
   //   detail에 원인을 적음(리포트 안내를 원인별로, /portfolio-build SKILL §7-1): 다이어그램은 폭·높이 중 무엇에 막혔는지, 채움률은 장면에 든 것.
-  //   배치를 고른 장면(data-pf-arrange, project-deck.js)이면 그것도 적음 → 문서가 아니라 배치를 되돌려 보라고 안내
+  //   고른 배치(data-pf-arrange · data-pf-auto-fill, project-deck.js) 때문이면, 곧 자동으로 되돌리면 나아지면 그것도 적음 → 문서가 아니라 배치를 되돌려 보라고 안내
   const KIND = { mermaid: '다이어그램', table: '표', code: '코드', image: '그림' };
   function noteFill(scenes, { fill = true } = {}) {
     scenes.forEach((s) => {
@@ -223,7 +223,7 @@
       s.dataset.pfFill = f.toFixed(2);
       if (fill && f < 0.6 && !s.querySelector('.vbox.err')) {           // 원문을 못 찾은 자리가 있으면 그 문제(감사 visual-*)가 먼저
         const kinds = [...s.querySelectorAll('.vbox[data-kind]')].map((b) => KIND[b.dataset.kind] || b.dataset.kind);
-        note(s.id, 'low-fill', +f.toFixed(2), `본문 상자의 ${Math.round(f * 100)}%만 채움(${kinds.length ? [...new Set(kinds)].join('·') : '글만'}${s.dataset.pfArrange ? ' — 배치를 고른 장면' : ''})`);
+        note(s.id, 'low-fill', +f.toFixed(2), `본문 상자의 ${Math.round(f * 100)}%만 채움(${kinds.length ? [...new Set(kinds)].join('·') : '글만'}${+s.dataset.pfAutoFill >= 0.6 ? ' — 고른 배치 때문에 비어 보임, 자동으로 되돌리면 참' : ''})`);
       }
     });
   }
