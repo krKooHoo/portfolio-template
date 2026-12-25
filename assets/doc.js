@@ -303,7 +303,10 @@
     const update = () => {
       t = 0;
       let c = pin;
-      if (!c) for (const h of list) { if (h.getBoundingClientRect().top <= 120) c = h; else break; }
+      if (!c) for (const h of list) {
+        if (h.closest('details:not([open]) > :not(summary)')) continue;   // 접힌 상자 안 제목은 펼쳤을 때의 자리를 돌려줘 뒤 절과 겹침
+        if (h.getBoundingClientRect().top <= 120) c = h; else break;
+      }
       if (c === cur && cur !== undefined) return;
       cur = c;
       const mine = links.get(c?.id) || [], group = mine[0]?.dataset.under ?? c?.id;   // 펼칠 묶음: ####이면 그 위 제목, ##·###이면 자기
@@ -326,16 +329,19 @@
     const redo = () => { cur = undefined; update(); };
     // 누르려던 줄이 움직이지 않게: 마우스가 옆 목차 위에 있는 동안은 펼치기만 하고 접지 않음
     tocBox.addEventListener('pointerenter', (e) => { over = e.pointerType === 'mouse'; });
+    tocBox.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) over = true; });   // 키로 읽어 놓은 뒤(free) 다시 고를 때
     tocBox.addEventListener('pointerleave', () => { if (over) { over = false; redo(); } });
     // 목차에서 고르거나 주소로 도착한 제목은 스크롤이 멈출 때까지 '지금 읽는 절'로 붙잡음(지나가는 절마다 목차가 움직이지 않게).
     //   멈춘 자리가 그 제목이면 그대로 둠 → 화면 위까지 올라올 수 없는 맨 끝 절도 맞음. 그 뒤의 스크롤에서 놓음
-    const settle = () => {
+    //   화면이 잠깐 멈추면 타이머가 스크롤 신호보다 먼저 울리므로, 스크롤 없이 두 번 이어서 울려야 멈춘 것으로 봄
+    const settle = (again = true) => {
       clearTimeout(settling);
       settling = setTimeout(() => {
+        if (again) { settle(false); return; }
         settling = 0;
         const y = pin?.getBoundingClientRect().top, bottom = scrollY + innerHeight >= html.scrollHeight - 2;
-        if (pin && !bottom && (y < 0 || y > 120)) { pin = null; update(); }
-      }, 200);
+        if (pin && (y < 0 || (y > 120 && !bottom))) { pin = null; update(); }
+      }, 150);
     };
     pinSection = (el) => {                                           // el이 목차에 없는 제목(#·#####)이면 바로 앞의 목차 제목
       pin = list.filter((h) => h === el || h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).pop() || null;
@@ -406,7 +412,7 @@
       if (el) arrive(el); else if (raw !== 'top') console.warn('[doc] 조각에 맞는 제목이 없음 → 맨 위:', raw);
     }
     // 목차에서 같은 줄을 다시 눌러도(주소가 그대로라 hashchange가 없음) 붙잡음
-    document.querySelectorAll('.toc-links').forEach((box) => box.addEventListener('click', (e) => { const a = e.target.closest('a'), el = a && document.getElementById(idOf(a)); if (el) pinSection?.(el); }));
+    document.querySelectorAll('.toc-links').forEach((box) => box.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; /* 새 탭·새 창으로 열기 */ const a = e.target.closest('a'), el = a && document.getElementById(idOf(a)); if (el) pinSection?.(el); }));
     // 같은 문서 안 이동(목차·앵커): 브라우저가 옮긴 뒤 도착 강조 + 붙잡기
     addEventListener('hashchange', () => { const el = document.getElementById(hashText()); if (el && el.matches('h1,h2,h3,h4,h5,h6')) { flash(el); hold(el); pinSection?.(el); } });
   }
