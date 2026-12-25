@@ -326,8 +326,8 @@
       const keep = rest - sum(low) >= avail * 0.2 ? low : low.map(() => 0);
       const fi = Math.min(1, (rest - sum(keep)) / Math.max(1, sum(others.filter((_, i) => !keep[i]))));
       nat.forEach((t, i) => { out[i] = contain(i, W, t.table ? forTables[i] * ft : keep[i] || others[i] * fi); });
-      //   남은 높이는 그림만 든 표에(그 표의 그림을 fitPics가 더 키움)
-      const pics = out.filter((_, i) => nat[i].pics), left = avail - sum(out.map((o) => o.h));
+      //   남은 높이는 그림만 든 표에(그 표의 그림을 fitPics가 더 키움). 상자마다 1px은 남김 — 잰 높이가 반올림이라 다 주면 넘쳐서 이 배치가 버려짐
+      const pics = out.filter((_, i) => nat[i].pics), left = avail - n - sum(out.map((o) => o.h));
       if (left > 0) pics.forEach((o) => { o.h += Math.floor(left / pics.length); });
     } else {
       const avail = W - GAP * (n - 1);
