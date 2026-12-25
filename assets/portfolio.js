@@ -15,9 +15,12 @@
   // 처음 주소로 도착한 절, 또는 새로고침 전 스크롤 위치. 글꼴·그림이 늦게 와 위치가 밀리면 settle()에서 한 번 더 맞춤(그사이 사용자가 움직이지 않았을 때만)
   let arrived = '', restoreY = null, userMoved = false;
   ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((t) => addEventListener(t, () => { userMoved = true; }, { once: true, passive: true }));
-  const POS = `pf-portfolio-y:${location.pathname}`;                 // 새로고침해도 읽던 곳으로(내용을 늦게 그려 브라우저가 스스로 되돌리지 못함)
+  const POS = `pf-portfolio-y:${location.pathname}`;                 // 새로고침하거나 뒤로·앞으로 와도 읽던 곳으로(내용을 늦게 그려 브라우저가 스스로 되돌리지 못함)
   try { history.scrollRestoration = 'manual'; } catch { /* 그대로 */ }
-  addEventListener('pagehide', () => { try { sessionStorage.setItem(POS, String(Math.round(scrollY))); } catch { /* 저장소 막힘 */ } });
+  let drawn = false;                                                   // 다 그리기 전에 떠나면 0이 저장되지 않게
+  const back = ['reload', 'back_forward'].includes(performance.getEntriesByType?.('navigation')[0]?.type);
+  if (!back) { try { sessionStorage.removeItem(POS); } catch { /* 저장소 막힘 */ } }
+  addEventListener('pagehide', () => { if (drawn) try { sessionStorage.setItem(POS, String(Math.round(scrollY))); } catch { /* 저장소 막힘 */ } });
   let resolveReady;
   const ready = new Promise((r) => { resolveReady = r; });
   window.PFPage = { whenReady: () => ready, report };
@@ -44,10 +47,11 @@
     render(pf, projects);
     bind();
     arrived = go(projects);                                            // 내용을 그린 뒤라 브라우저가 처음 주소의 절로 스스로 가지 못함
-    if (!arrived && performance.getEntriesByType?.('navigation')[0]?.type === 'reload') {
-      try { restoreY = +sessionStorage.getItem(POS) || null; } catch { /* 저장소 막힘 */ }
-      if (restoreY) scrollTo({ top: restoreY, behavior: 'instant' });
+    if (back) {                                                        // 주소에 #절이 있어도 읽던 곳이 먼저(맨 위 = 0도 읽던 곳)
+      try { const y = sessionStorage.getItem(POS); if (y !== null) restoreY = +y; } catch { /* 저장소 막힘 */ }
+      if (restoreY !== null) { arrived = ''; scrollTo({ top: restoreY, behavior: 'instant' }); }
     }
+    drawn = true;
     addEventListener('hashchange', () => go(projects));                // 같은 페이지에서 예전 주소(#s=…)를 붙여 넣은 경우
   }
 
@@ -181,7 +185,7 @@
       return `<figure class="shot" data-fi="${i}"><div class="shot-m"><img src="${esc(PF.srcPath(p.id, h.image.src))}" alt="${esc(capText(h.image.caption) || h.title)}"${d}></div>
         <figcaption><span class="n">${pad2(i + 1)}</span><span>${inline(capText(h.image.caption) || h.title)}</span></figcaption></figure>`;
     }).join('');
-    const rows = hl.map((h, i) => `<li data-fi="${i}"><div class="fr-t"><p class="fk">${T('en.feature')} ${pad2(i + 1)}</p><h3>${inline(h.title)}</h3>${h.what ? `<p>${inline(h.what)}</p>` : ''}</div>
+    const rows = hl.map((h, i) => `<li data-fi="${i}"><div class="fr-t"><p class="fk">${T('en.feature')} ${pad2(i + 1)}</p><h3>${inline(h.title)}</h3>${h.what ? `<p>${inline(h.what)}</p>` : ''}</div>${h.why ? `<p class="fr-why"><b>${T('page.feature-why')}</b>${inline(h.why)}</p>` : ''}
       <div class="fr-a">${link({ href: PF.projectUrl(p.id, PF.deckSceneFor(p, h.section)), label: T('page.see-in-deck'), kind: 'page', cls: 'pill',
         attrs: `aria-label="${esc(PF.normTitle(h.title))} — ${T('page.see-in-deck')} (새 탭)"` })}</div></li>`).join('');
     const body = `<div class="fe${shots.length ? '' : ' noshot'}" style="--shots:${shots.length}">${shots.length ? `<div class="shots">${tiles}</div>` : ''}
@@ -234,7 +238,7 @@
     if (!userMoved) {                                                  // 글꼴이 바뀌며 절 높이가 달라져 도착 위치가 밀린 만큼 다시 맞춤
       const el = arrived && document.getElementById(arrived);
       if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' });
-      else if (restoreY) scrollTo({ top: restoreY, behavior: 'instant' });
+      else if (restoreY !== null) scrollTo({ top: restoreY, behavior: 'instant' });
     }
     html.dataset.pfReady = 'yes';
     resolveReady(report());

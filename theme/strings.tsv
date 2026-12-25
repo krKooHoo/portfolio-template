@@ -18,6 +18,7 @@ page.stack	포트폴리오 페이지 · 절 제목 · 12자	기술 스택
 page.stack-note	포트폴리오 페이지 · 기술 스택 절 오른쪽 · 16자	근거 프로젝트와 함께	
 page.project-no	포트폴리오 페이지 · 프로젝트 절 위 작은 글 · 20자	{en.project} {no} / {total}	
 page.features	포트폴리오 페이지 · 기능 절 위 작은 글(프로젝트 번호 뒤) · 8자	기능 소개	
+page.feature-why	포트폴리오 페이지 · 기능 설명 아래 이유 앞 라벨 · 8자	선택 이유	
 page.see-in-deck	포트폴리오 페이지 · 기능마다 버튼 · 12자	{name.deck} 열기	
 page.deck-all	포트폴리오 페이지 · 기능 절 아래 버튼 · 10자	{name.deck} 전체	
 page.glance	포트폴리오 페이지 · 한눈에 보기 절 제목 · 12자	프로젝트 요약	
