@@ -81,15 +81,35 @@ g log "$HEADC" --topo-order --no-color --format='%H %P' |
 g log "$HEADC" --format=%B --no-color --grep='^This reverts commit [0-9a-f]*, reversing' |
   sed -n 's/^This reverts commit \([0-9a-f]\{40\}\), reversing.*$/\1/p' | LC_ALL=C sort -u |
   while IFS= read -r m; do { g rev-list "$m^1..$m" 2>/dev/null || true; } | awk -v m="$m" '{ print m, $1 }'; done > "$X/pulled"
-g log "$HEADC" --topo-order --encoding=UTF-8 --no-color --format='%x01%H%n%B' --grep='^Template-Version: ' --grep='^This reverts commit ' |
+g log "$HEADC" --date-order --encoding=UTF-8 --no-color --format='%x01%H%x09%s%n%B' --grep='^Template-Version: ' --grep='^This reverts commit ' |
   awk '
+    # 한 커밋에 판이 여럿이면(Squash로 합친 PR) 마지막 것이 그 커밋의 판
+    function flush(   i) { if (v != "") { print "U\t" c "\t" v; for (i = 1; i <= pn; i++) print "P\t" c "\t" v "\t" path[i] } v = ""; pn = 0 }
     FILENAME == ARGV[1] { in_[$1] = in_[$1] " " $2; next }
+    FILENAME == ARGV[2] { split($0, q, "\t"); has[q[1]] = 1; next }
     { sub(/\r$/, "") }
-    substr($0, 1, 1) == "\001" { c = substr($0, 2); dead = (c in gone); v = ""; next }
-    /^This reverts commit / && !dead { t = $4; sub(/[^0-9a-f].*$/, "", t); n = split(t in_[t], q, " "); for (i = 1; i <= n; i++) { gone[q[i]] = 1; rev[c, i] = q[i] } next }
-    /^Template-Version: [0-9a-f]+$/ && length($2) == 40 { upd[c] = 1; if (!dead && v == "") { v = $2; print "U\t" c "\t" v } next }
-    /^Template-Reviewed: / && v != "" { print "P\t" c "\t" v "\t" substr($0, 20) }
-    END { for (c in gone) print "X\t" c; for (k in rev) if (rev[k] in upd) { split(k, q, SUBSEP); print "V\t" q[1] } }' "$X/pulled" - > "$X/upd"
+    substr($0, 1, 1) == "\001" {
+      flush(); i = index($0, "\t"); c = substr($0, 2, i - 2); s = substr($0, i + 1)
+      # rebase로 sha가 바뀐 되돌리기는 제목으로 짝을 맞춤(lost: 되돌릴 제목마다 되돌린 커밋)
+      if (!(c in gone) && lost[s] > 0) { gone[c] = 1; rev[by[s, lost[s]--], s] = c }
+      dead = (c in gone)
+      if (s ~ /^Revert ".*"$/) want = substr(s, 9, length(s) - 9); else if (s ~ /^Reapply ".*"$/) want = "Revert " substr(s, 9); else want = ""
+      next
+    }
+    /^This reverts commit / && !dead {
+      t = $4; sub(/[^0-9a-f].*$/, "", t); n = split(t in_[t], q, " "); for (i = 1; i <= n; i++) { gone[q[i]] = 1; rev[c, i] = q[i] }
+      if (!(t in has) && want != "") by[want, ++lost[want]] = c
+      next
+    }
+    /^Template-Version: [0-9a-f]+$/ && length($2) == 40 { upd[c] = 1; if (!dead) v = $2; next }
+    /^Template-Reviewed: / && v != "" { path[++pn] = substr($0, 20) }
+    END { flush(); for (c in gone) print "X\t" c; for (k in rev) if (rev[k] in upd) { split(k, q, SUBSEP); print "V\t" q[1] } }' "$X/pulled" "$X/my.order" - > "$X/upd"
+# 파일마다 마지막으로 지운 커밋(병합 안쪽까지): 업데이트를 되돌리면서 사라진 것과 직접 지운 것을 가르려고
+: > "$X/my.del"
+if grep -q '^V' "$X/upd"; then
+  g log "$HEADC" --topo-order --format='C%x09%H' --raw --diff-filter=D --no-abbrev --no-renames --no-color |
+    awk -F'\t' '/^C\t/ { c = $2; next } /^:/ && !s[$2]++ { print c "\t" $2 }' > "$X/my.del"
+fi
 
 # 레포 전체의 기준 판 RB = 지난 업데이트의 판과 템플릿과 갈라진 커밋(MB) 중 나중 것
 MB=$(g merge-base "$HEADC" "$T" 2>/dev/null | head -n 1) || MB=
@@ -106,14 +126,14 @@ if [ -n "$RB" ] && ! now "$RB" > "$X/base.now" 2>/dev/null; then RB=$MB; [ -z "$
 say "파일을 비교하는 중 (2/4)"
 awk -F'\t' -v Z=$ZERO -v RB="$RB" '
   FILENAME == ARGV[1] { hist[$1, $2] = 1; known[$2] = 1; next }
-  FILENAME == ARGV[2] { ord[$1] = $2; next }
-  FILENAME == ARGV[3] { if ($1 == "V") undo[ord[$2]] = 1; next }
+  FILENAME == ARGV[2] { if ($1 == "V") undo[$2] = 1; next }
+  FILENAME == ARGV[3] { if ($1 in undo) undone[$2] = 1; next }
   FILENAME == ARGV[4] { inbase[$3] = 1; next }
-  FILENAME == ARGV[5] { if (!($4 in last)) { last[$4] = $3; lastc[$4] = $1 } if ($3 != Z) held[$4] = 1; next }
+  FILENAME == ARGV[5] { if (!($4 in last)) last[$4] = $3; if ($3 != Z) held[$4] = 1; next }
   FILENAME == ARGV[6] { tb[$3] = $2; tm[$3] = $1; all[$3] = 1; next }
   { mb[$3] = $2; mm[$3] = $1; all[$3] = 1 }
   # 일부러 지운 파일: 기준 판에 있었고, 내 레포에 있던 적이 있고, 업데이트를 되돌리면서 사라진 것이 아님
-  function removed(p) { return (p in held) && (RB == "" || (p in inbase)) && !(last[p] == Z && (lastc[p] in undo)) }
+  function removed(p) { return (p in held) && (RB == "" || (p in inbase)) && !(last[p] == Z && (p in undone)) }
   END {
     for (p in all) {
       m = (p in mb) ? mb[p] : "-"; t = (p in tb) ? tb[p] : "-"
@@ -130,7 +150,7 @@ awk -F'\t' -v Z=$ZERO -v RB="$RB" '
       if (m != "-" && mm[p] !~ /^100/ && a != "same") a = "odd"
       print p "\t" a "\t" m "\t" t "\t" (p in mm ? mm[p] : "-") "\t" (p in tm ? tm[p] : "-")
     }
-  }' "$X/tpl.hist" "$X/my.order" "$X/upd" "$X/base.now" "$X/my.hist" "$X/tpl.now" "$X/my.now" | LC_ALL=C sort |
+  }' "$X/tpl.hist" "$X/upd" "$X/my.del" "$X/base.now" "$X/my.hist" "$X/tpl.now" "$X/my.now" | LC_ALL=C sort |
   awk -F'\t' '
     # 번호가 필요한 것: 내용을 열어 봐야 하는 파일. js는 node --check가 알아보게 확장자를 붙임
     { id = "-" }
@@ -435,18 +455,21 @@ if looking left-out; then
 fi
 if looking tpldel; then { g grep -F --no-color -f "$X/look.tpldel" "$HEADC" -- '*.html' || true; } | refs tpldel mine; fi
 if [ -s "$X/ref" ]; then
+  # 답을 받은 업데이트에 이미 없던 파일 = "그대로 지워 두기"로 답한 것(kept)
+  awk -F'\t' '$1 == "P" && !s[$4]++ { print $2 ":" $4 }' "$X/upd" | g cat-file --batch-check='-' | awk 'sub(/ missing$/, "") { print substr($0, 42) }' > "$X/kept"
   awk -F'\t' -v OFS='\t' '
     FILENAME == ARGV[1] { n++; for_[n] = $1; from[n] = $2; file[n] = $3; text[n] = $0; next }
     FILENAME == ARGV[3] { if ($1 == "P" && !($4 in pc)) pc[$4] = $2; next }
     FILENAME == ARGV[4] { ord[$1] = $2; next }
     FILENAME == ARGV[5] { if (!($4 in ln)) ln[$4] = $1; next }
+    FILENAME == ARGV[6] { kept[$0] = 1; next }
     { row[++r] = $0; act[$1] = $2; s = $1; gsub(/\//, "__", s); real[s] = $1 }
     # 따옴표 바로 뒤에 경로가 나와야 "부르는 것"(주석에서 이름만 말한 것은 뺌)
     function called(s, p,   i, c) { while (i = index(s, p)) { c = substr(s, 1, i - 1); while (sub(/\.\.?\/$/, "", c)); if (c ~ /["\047`]$/) return 1; s = substr(s, i + length(p)) } return 0 }
     END {
       for (i = 1; i <= r; i++) { $0 = row[i]; hit = ""
         # 지난 업데이트에서 "그대로 지워 두기"로 답한 파일은 다시 되살리지 않음
-        if ($2 == "left-out" && ($1 in pc) && (pc[$1] in ord) && ln[$1] > ord[pc[$1]]) { print; continue }
+        if ($2 == "left-out" && ($1 in pc) && (pc[$1] in ord) && ln[$1] >= ord[pc[$1]] && ($1 in kept)) { print; continue }
         for (k = 1; k <= n && hit == ""; k++) {
           if (for_[k] != $2) continue
           f = file[k]; if (from[k] == "merged") f = real[f]
@@ -460,7 +483,7 @@ if [ -s "$X/ref" ]; then
         if (hit != "") { $2 = ($2 == "left-out") ? "restore" : "tpldel-kept"; $11 = hit }
         print
       }
-    }' "$X/ref" "$W/plan.tsv" "$X/upd" "$X/my.order" "$X/my.hist" > "$X/plan2"
+    }' "$X/ref" "$W/plan.tsv" "$X/upd" "$X/my.order" "$X/my.hist" "$X/kept" > "$X/plan2"
   mv "$X/plan2" "$W/plan.tsv"
 fi
 
