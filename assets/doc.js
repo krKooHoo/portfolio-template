@@ -295,6 +295,7 @@
     let pin = null, settling = 0;                                    // 붙잡은 제목 · 스크롤이 멈추기를 기다리는 타이머
     let over = false;                                                // 마우스가 옆 목차 위에 있음
     const level = (h) => +h.tagName[1];
+    const shut = (h) => h.closest('details:not([open]) > :not(summary)');   // 접힌 상자 안 제목: 펼쳤을 때의 자리를 돌려줘 뒤 절과 겹치므로 지금 읽는 절로 세지 않음
     const parents = (h) => {                                         // 그 위의 ##·### (레일에 함께 적음: '개요' 같은 이름이 되풀이되므로)
       const out = [];
       for (let i = list.indexOf(h) - 1, lv = level(h); i >= 0 && lv > 2; i--) if (level(list[i]) < lv) { out.unshift(list[i]); lv = level(list[i]); }
@@ -304,7 +305,7 @@
       t = 0;
       let c = pin;
       if (!c) for (const h of list) {
-        if (h.closest('details:not([open]) > :not(summary)')) continue;   // 접힌 상자 안 제목은 펼쳤을 때의 자리를 돌려줘 뒤 절과 겹침
+        if (shut(h)) continue;
         if (h.getBoundingClientRect().top <= 120) c = h; else break;
       }
       if (c === cur && cur !== undefined) return;
@@ -329,7 +330,9 @@
     const redo = () => { cur = undefined; update(); };
     // 누르려던 줄이 움직이지 않게: 마우스가 옆 목차 위에 있는 동안은 펼치기만 하고 접지 않음
     tocBox.addEventListener('pointerenter', (e) => { over = e.pointerType === 'mouse'; });
-    tocBox.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) over = true; });   // 키로 읽어 놓은 뒤(free) 다시 고를 때
+    // 키로 읽어 놓은 뒤(free) 다시 고를 때
+    tocBox.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) over = true; });
+    tocBox.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') over = true; });
     tocBox.addEventListener('pointerleave', () => { if (over) { over = false; redo(); } });
     // 목차에서 고르거나 주소로 도착한 제목은 스크롤이 멈출 때까지 '지금 읽는 절'로 붙잡음(지나가는 절마다 목차가 움직이지 않게).
     //   멈춘 자리가 그 제목이면 그대로 둠 → 화면 위까지 올라올 수 없는 맨 끝 절도 맞음. 그 뒤의 스크롤에서 놓음
@@ -344,7 +347,7 @@
       }, 150);
     };
     pinSection = (el) => {                                           // el이 목차에 없는 제목(#·#####)이면 바로 앞의 목차 제목
-      pin = list.filter((h) => h === el || h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).pop() || null;
+      pin = list.filter((h) => h === el || (h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && !shut(h))).pop() || null;
       settle(); update();
     };
     // 읽는 사람이 직접 움직이면 둘 다 바로 놓음(목차 위에 마우스를 둔 채 키로 읽을 때도 지금 읽는 절이 보이게)
@@ -354,11 +357,12 @@
       if (over && !tocBox.contains(e.target)) { over = false; redo(); }
     };
     ['wheel', 'touchstart', 'keydown'].forEach((k) => addEventListener(k, free, { capture: true, passive: true }));
+    addEventListener('pointerdown', (e) => { if (settling && !e.target.closest?.('.toc-links')) free(e); }, { capture: true, passive: true });   // 스크롤 도중 막대를 잡음
     addEventListener('scroll', () => {
       if (settling) settle(); else pin = null;
       if (!t) t = setTimeout(update, 60);                            // rAF 대신 setTimeout(가려진 창에서도 동작)
     }, { passive: true });
-    addEventListener('resize', redo);
+    addEventListener('resize', () => { if (pin) settle(); redo(); });    // 창이 낮아져 붙잡은 제목이 화면 밖으로 나갈 수 있음
     update();
   }
 
@@ -399,6 +403,7 @@
     // 딥링크: #sec=<절 제목> → 정규 앵커 #<slug>로 바꾸고 도착 강조, 그냥 #<slug>(슬라이드·옛 주소)도 도착 강조
     const flash = (el) => { el.classList.add('arrive'); setTimeout(() => el.classList.remove('arrive'), 2100); };
     const arrive = (el) => {
+      for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;   // 접힌 상자 안의 제목으로 열었으면 펼침
       el.scrollIntoView({ block: 'start', behavior: 'instant' });
       flash(el); hold(el); pinSection?.(el);
     };
