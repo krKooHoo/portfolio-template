@@ -73,7 +73,16 @@ python -m http.server 4600
 
 → http://localhost:4600 (Windows에서 `python`이 없으면 `py -m http.server 4600`)
 
-- Claude 데스크톱 앱: 미리보기에서 `portfolio` 구성을 고르거나, Claude에게 "미리보기 띄워줘"
+Windows에 Python이 아예 없으면(명령을 쳤을 때 Microsoft Store가 열리기도 합니다) 설치하지 않고 이 명령으로 열 수 있습니다. Windows에 들어 있는 PowerShell로 돌고, 끌 때는 그 창에서 Ctrl+C입니다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .claude\skills\portfolio-build\serve.ps1
+```
+
+다른 포트폴리오 폴더의 미리보기가 이미 켜져 있으면 http://localhost:4600 에 **그 폴더의 페이지**가 나옵니다. 그 창을 끄거나, 번호를 바꿔 여세요(`python -m http.server 4601`, PowerShell은 명령 끝에 `-Port 4601`).
+
+
+- Claude 데스크톱 앱: 미리보기에서 `portfolio` 구성(Python이 없는 Windows는 `portfolio-powershell`)을 고르거나, Claude에게 "미리보기 띄워줘"
 
 처음 열리는 것은 포트폴리오 페이지(`index.html`)이고, 슬라이드·상세 문서는 그 안의 링크로 열립니다(주소를 직접 치려면 `project.html?p=폴더 이름`, `doc.html?p=폴더 이름`).
 고친 것이 안 보이면 **Ctrl+F5**로 새로 고치세요. 슬라이드에 빨간 띠·노란 띠·빨간 숫자가 보이면 [문제 해결](../troubleshooting.md#문제-해결)을 보세요.
