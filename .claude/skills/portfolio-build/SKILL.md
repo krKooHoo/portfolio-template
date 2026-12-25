@@ -337,7 +337,7 @@ argument-hint: "[프로젝트 폴더 이름 (생략하면 전체)]"
    f=_check-$RANDOM.tmp; echo x > $f; curl -sf -o /dev/null http://localhost:4600/$f && echo '이 레포' || echo '다른 폴더'; rm -f $f
    ```
    `다른 폴더`면 다른 포트폴리오 레포나 이 레포의 사본을 보여 주는 서버입니다. 그 서버를 끄지 말고 다른 포트(4601, 4602…)로 띄운 뒤, 아래의 `localhost:4600`을 모두 그 주소로 바꿔 읽고 수강생에게도 그 주소를 알려 줍니다.
-   브라우저 도구가 있으면 세 페이지(`portfolio.html`·`project.html`·`doc.html`)를 열어 콘솔 오류·깨진 이미지가 없는지 확인합니다.
+   브라우저 도구가 있으면 세 페이지(`portfolio.html`·`project.html`·`doc.html`)를 **하나씩 차례로** 열어(Windows의 Python 서버는 동시에 열면 연결을 거절해 "불러오는 중…"에서 멈출 수 있음. 그때는 새로고침) 콘솔 오류·깨진 이미지가 없는지 확인합니다.
    브라우저 도구가 없으면 `CLAUDE.md` 「미리보기」의 headless Chrome 방법(`?pf-audit=1`)으로 같은 `report()` JSON을 읽고 `ready`가 `yes`인지 확인합니다.
    상세 문서도 같습니다(`doc.html?p=<id>&pf-audit=1` — 그림까지 받은 뒤 씀. 상세 문서의 `ready`는 `true`).
 

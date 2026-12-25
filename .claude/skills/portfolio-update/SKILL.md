@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 # /portfolio-update — 템플릿 업데이트 받기
 
+> 이 글이 잘려 보이면(`Output too large …`) 저장된 파일을 Read로 **끝까지** 읽은 뒤 이어 갑니다. 「지키는 것」이 마지막 절입니다.
+
 인자: `$ARGUMENTS` (비어 있으면 업데이트, `되돌리기`면 §8)
 
 이 레포(수강생 레포)에 템플릿의 **새 렌더러·스킬·판정 기준**을 넣습니다. 수강생의 원천과 결과물은 건드리지 않고, 수강생이 템플릿 파일을 직접 고친 것은 새 판과 **합쳐서** 남깁니다.
@@ -32,7 +34,7 @@ Fork로 만든 레포든, 파일을 복사해 만든 레포든 똑같이 동작�
 | 없을 때만 | `theme/theme.css`, `theme/my.css`, `theme/strings.tsv` | 없을 때만 템플릿 것을 만듦(일부러 지웠으면 만들지 않음). 있으면 수강생의 것이라 바꾸지 않음 |
 | 금지 | `src/`, `profile.md`, `data/`, `custom/`, `theme/layout.json`, `report.md`, `report-intake.md`, 위 표에 없는 모든 경로 | 읽기만 하고 절대 바꾸지 않음 |
 
-나누고 합치는 일은 이 폴더의 두 스크립트가 합니다(되돌릴 때는 `last-update.sh`를 하나 더 씀, §8): `merge-plan.sh`(계획만, 파일을 바꾸지 않음), `apply.sh`(반영·커밋·취소). 같은 일을 git 명령으로 하나씩 대신하지 않습니다.
+나누고 합치는 일은 이 폴더의 두 스크립트가 합니다(되돌릴 때는 §8): `merge-plan.sh`(계획만, 파일을 바꾸지 않음), `apply.sh`(반영·커밋·취소). 같은 일을 git 명령으로 하나씩 대신하지 않습니다.
 `profile.md`·`data/`는 예전 형식 그대로도 새 렌더러에서 열리므로 바꿀 필요가 없습니다(바뀐 안내는 마무리에서 알려 줌).
 
 ## 1. 사전 확인
@@ -96,11 +98,13 @@ git -C "$R" rev-parse FETCH_HEAD          # 이 값을 TPL로 적어 두고 다�
 
 ```bash
 R="<레포 절대 경로>"; TPL="<받은 sha>"
-git -C "$R" diff --quiet "$TPL" -- .claude/skills/portfolio-update/SKILL.md && echo 같음 || git -C "$R" show "$TPL:.claude/skills/portfolio-update/SKILL.md"
+git -C "$R" diff --quiet "$TPL" -- .claude/skills/portfolio-update/SKILL.md && echo 같음 || {
+  N="$(mktemp -d)"; N="$(cd "$N" && { pwd -W 2>/dev/null || pwd; })"
+  git -C "$R" show "$TPL:.claude/skills/portfolio-update/SKILL.md" > "$N/SKILL.md"; echo "새 판: $N/SKILL.md"; }
 ```
 
 - `같음`이면(부트스트랩으로 새 판을 이미 받은 경우 포함) 그대로 이어 갑니다.
-- 다르면 출력된 새 판을 끝까지 읽고 **그 판의 §3부터** 이어 갑니다. `R`·`TPL`은 그대로 씁니다. 새 판에 같은 단락이 있어도 다시 바꿔 읽지 않습니다(이번 실행에서 한 번뿐).
+- `새 판: …`이 나오면 그 파일을 Read로 끝까지 읽고(길어서 화면에 바로 뽑으면 잘림) **그 판의 §3부터** 이어 갑니다. `R`·`TPL`은 그대로 씁니다. 새 판에 같은 단락이 있어도 다시 바꿔 읽지 않습니다(이번 실행에서 한 번뿐).
 
 **계획 세우기.** 스크립트는 레포에 있는 것이 아니라 **받은 템플릿에서 꺼내** 임시 폴더에서 돌립니다(예전 레포에는 스크립트가 없고, Windows에서는 레포 안의 `.sh`가 CRLF로 바뀌어 돌지 않을 수 있음):
 
@@ -198,7 +202,8 @@ bash "$W/apply.sh" "$R" "$TPL" "$W" write
 
 ## 6. 점검하고 커밋
 
-**화면 점검** — 줄이 겹치지 않게 합쳐졌어도 뜻이 부딪칠 수 있어 커밋 전에 페이지를 엽니다. CLAUDE.md 「미리보기」대로 서버를 띄우고 브라우저 도구나 headless Chrome으로 `report()`를 읽습니다. 반영한 뒤에는 캐시를 쓰지 않고 새로 엽니다.
+**화면 점검** — 줄이 겹치지 않게 합쳐졌어도 뜻이 부딪칠 수 있어 커밋 전에 페이지를 엽니다. CLAUDE.md 「미리보기」대로 서버를 띄우고 브라우저 도구나 headless Chrome으로 `report()`를 읽습니다. 반영한 뒤에는 캐시를 쓰지 않고 새로 엽니다. 페이지는 **한 번에 하나씩** 엽니다(Windows의 Python 서버는 여럿을 동시에 열면 연결을 거절해 "불러오는 중…"에서 멈출 수 있음).
+합친 CSS가 깨진 것은 `report()`에 나오지 않으므로, `[묻지 않고 합침]`이나 겹친 곳에 `assets/`의 CSS가 있으면 그 페이지를 화면으로도 봅니다(바탕색·여백이 사라지지 않았는지).
 
 | 주소 | 볼 것 |
 |---|---|
@@ -250,37 +255,7 @@ bash "$W/apply.sh" "$R" "$TPL" "$W" commit
 
 ## 8. 되돌리기 (`/portfolio-update 되돌리기`)
 
-되돌리기는 템플릿에서 받지 않고 내 레포의 기록만 쓰므로 §2의 주소 확인은 하지 않습니다.
-
-- **커밋 전**(§5까지 하고 멈췄을 때): §6의 취소 명령(`apply.sh … abort`)을 씁니다. 임시 폴더를 모르거나 없어졌으면 `git -C "$R" status --short`의 목록이 업데이트가 바꾼 파일뿐인지 확인받은 뒤 그 경로만 `git -C "$R" restore --source=HEAD --staged --worktree -- <경로…>`로 되돌립니다.
-- **커밋 후**: 먼저 §1의 사전 확인을 똑같이 합니다(커밋하지 않은 변경이 있으면 멈춤). `git -C "$R" show HEAD:.claude/skills/portfolio-update/last-update.sh | bash -s "$R"`에 나온 커밋이 되돌릴 업데이트입니다(이미 되돌린 것은 건너뜀. GitHub의 Revert 버튼으로 되돌린 것도 포함). 오류 글이 나오면 "없음"으로 읽지 말고 그 글을 보여 주고 멈춥니다.
-  커밋이 나오지 않으면(업데이트 커밋이 없거나 모두 되돌림) "되돌릴 업데이트가 없습니다"라고 알리고 끝냅니다. 한 번 더 실행하면 그 앞의 업데이트가 되돌려집니다(한 번에 하나씩).
-
-  되돌리기 전에 그 커밋에 업데이트가 다루지 않는 내 파일(`src/`·`profile.md`·`data/` 등)이 섞여 있는지 봅니다. PR을 Squash로 합치면 문서와 업데이트가 한 커밋이 됩니다.
-
-  ```bash
-  R="<레포 절대 경로>"; C="<그 커밋>"
-  X=(. ':!index.html' ':!project.html' ':!doc.html' ':!portfolio.html' ':!CLAUDE.md' ':!README.md' ':!GUIDE.md' ':!.nojekyll' ':!.gitignore' ':!.claude/launch.json' ':!assets' ':!format' ':!docs' ':!.claude/skills/portfolio-*' ':!theme')
-  git -C "$R" -c core.quotepath=off show --name-status --format= "$C" -- "${X[@]}"
-  ```
-  - 아무것도 안 나오면: 그 커밋을 보여 주고, 동의하면 `git -C "$R" revert --no-edit <그 커밋>`.
-  - 나오면: 그 커밋과 목록을 보여 주고 "업데이트와 함께 합쳐진 내 파일은 그대로 두고 템플릿 파일만 되돌립니다"라고 알립니다. 동의하면 아래를 합니다(`R`·`C`·`X`는 같은 호출에 다시 적음).
-    `restore` 뒤에도 겹친 파일이 남으면 맨 아래 충돌 안내를 먼저 따르고, 다 풀렸을 때만 `revert --continue`를 합니다.
-
-    ```bash
-    git -C "$R" revert --no-commit "$C"
-    git -C "$R" restore --source=HEAD --staged --worktree -- "${X[@]}"
-    git -C "$R" diff --name-only --diff-filter=U        # 아무것도 안 나와야 다음 줄로
-    git -C "$R" -c core.editor=true revert --continue
-    ```
-
-  충돌이 나거나 특별한 경우:
-  - 충돌로 멈췄는데 겹친 파일(`git -C "$R" diff --name-only --diff-filter=U`)이 `theme/` 아래 파일뿐이면(업데이트가 만든 `theme/my.css` 등에 그 뒤 직접 쓴 경우) 내 파일을 남기고 이어 갑니다: `git -C "$R" add -- <그 파일…>` 뒤 `git -C "$R" -c core.editor=true revert --continue`.
-    "직접 쓰신 `theme/…` 파일은 남겨 두었습니다"라고 알리고, 되돌린 `index.html`에 `theme/my.css` 줄이 없으면 "예전 페이지는 `theme/my.css`를 읽지 않아 거기 쓴 규칙은 다시 업데이트할 때까지 보이지 않습니다"를 덧붙입니다.
-  - 그 밖의 파일에서 충돌로 멈추면(업데이트 뒤 같은 파일을 다시 고친 경우) `git -C "$R" revert --abort`로 원래대로 돌리고, 어떤 파일이 겹쳤는지 알린 뒤 멈춥니다.
-  - 바뀐 파일이 없는 업데이트 커밋(답을 모두 "내 것"으로 해 기록만 남은 경우. `git -C "$R" show --name-only --format= <그 커밋>`이 비어 있음)은 `revert` 대신 `git -C "$R" commit --allow-empty -m "업데이트 되돌리기" -m "This reverts commit <그 커밋 sha>."`로 남깁니다.
-  - 부트스트랩 커밋("portfolio-update 명령 받기")은 되돌리지 않으므로 이 명령은 남습니다.
-- 끝나면 `/portfolio-build`를 한 번 더 실행하라고 안내합니다.
+같은 폴더의 [undo.md](undo.md)를 Read로 끝까지 읽고 그대로 합니다. §2·§3은 하지 않습니다.
 
 ## 지키는 것
 

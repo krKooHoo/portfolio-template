@@ -87,4 +87,4 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .claude/skills/portfolio-bui
 
 처음 열리는 것은 포트폴리오 페이지이고, 슬라이드·상세 문서는 그 안의 링크로 열립니다(주소를 직접 치려면 `project.html?p=폴더 이름`, `doc.html?p=폴더 이름`).
 첫 화면을 `custom`으로 정했으면 내가 만든 페이지가 먼저 열립니다. 포트폴리오 페이지는 http://localhost:4600/portfolio.html 에서 봅니다(`index.html`을 직접 열어도 같은 페이지).
-고친 것이 안 보이면 **Ctrl+F5**로 새로 고치세요. 슬라이드에 빨간 띠·노란 띠·빨간 숫자가 보이면 [문제 해결](../troubleshooting.md#문제-해결)을 보세요.
+고친 것이 안 보이면 **Ctrl+F5**로 새로 고치세요. "불러오는 중…"에서 멈추면 여러 페이지를 한꺼번에 연 탓일 수 있으니 새로고침하고 한 페이지씩 여세요. 슬라이드에 빨간 띠·노란 띠·빨간 숫자가 보이면 [문제 해결](../troubleshooting.md#문제-해결)을 보세요.

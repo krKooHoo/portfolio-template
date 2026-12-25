@@ -126,7 +126,7 @@
 | `portfolio-theme` | 말로도 | `SKILL.md` · `rules.md`(손잡이·뽑는 규칙) · `sample-colors.py` · `write-theme.py`(내 규칙을 남기고 테마 쓰기) · `check-theme.py` · `theme-template.css` · `theme-default.css` | Python(권장) · 미리보기 | `theme/theme.css`, `theme/my.css`(크기·여백을 부탁했을 때) |
 | `portfolio-layout` | 말로도 | `SKILL.md` · `measure-layout.js`(레퍼런스 페이지에서 배치 재기) | 브라우저 도구(주소일 때) | `theme/layout.json` |
 | `portfolio-custom` | ✋ 직접 입력 | `SKILL.md` | 미리보기 | `custom/index.html`. 첫 화면으로 쓰겠다고 하면 `profile.md`의 첫 화면 줄과 `data/portfolio.json`의 `settings.home` |
-| `portfolio-update` | ✋ 직접 입력 | `SKILL.md` · `merge-plan.sh`(무엇을 바꿀지 살피기) · `apply.sh`(합쳐서 반영·취소) · `last-update.sh`(되돌릴 업데이트 찾기) | Git(Windows는 Git Bash) | 렌더러·명령·기준 + 업데이트 커밋 1개 |
+| `portfolio-update` | ✋ 직접 입력 | `SKILL.md` · `merge-plan.sh`(무엇을 바꿀지 살피기) · `apply.sh`(합쳐서 반영·취소) · `undo.md`·`last-update.sh`(되돌리기) | Git(Windows는 Git Bash) | 렌더러·명령·기준 + 업데이트 커밋 1개 |
 
 ## 기준 문서 (format/)
 

@@ -22,7 +22,7 @@
 /* ── 포트폴리오 페이지: 화면에만 적용(제출 PDF는 그대로) ── */
 @media screen {
   /* [data-page="portfolio"] .tagline { font-size: 20px; } */
-  /* [data-page="portfolio"] .about p { font-size: 19px; line-height: 1.9; } */
+  /* [data-page="portfolio"] .about p { font-size: clamp(18px, 2.3vw, 24px); line-height: 1.8; } */
 }
 @media screen and (min-width: 760px) {
   /* [data-page="portfolio"] .glance > li { grid-template-columns: 280px minmax(0, 1fr) 200px; } */
