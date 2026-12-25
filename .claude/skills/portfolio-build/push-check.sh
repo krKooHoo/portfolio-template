@@ -25,12 +25,12 @@ tr()   { LC_ALL=C command tr "$@"; }
 grep() { LC_ALL=C command grep "$@"; }
 sed()  { LC_ALL=C command sed "$@"; }
 hash() { tr -d '\r' | git hash-object --stdin; }                       # 표준 입력의 지문
-line() { tr -d '\r' < "$F" 2>/dev/null | grep -F " src/$1/" | head -n 1; }                    # 작업 폴더의 그 폴더 줄
+line() { tr -d '\r' 2>/dev/null < "$F" | grep -F " src/$1/" | head -n 1; }                    # 작업 폴더의 그 폴더 줄
 line_at() { git show "$1:$F" 2>/dev/null | tr -d '\r' | grep -F " src/$2/" | head -n 1; }     # 커밋 $1의 그 폴더 줄
 
 # 그 프로젝트의 문서 이름: 빌드가 적은 doc → 없으면 빌드 §1과 같은 순서
 doc_of() {
-  d=$(tr -d '\r' < "data/projects/$1.json" 2>/dev/null | grep -o '"doc" *: *"[^"]*"' | head -n 1 | sed 's/^.*: *"//; s/"$//')
+  d=$(tr -d '\r' 2>/dev/null < "data/projects/$1.json" | grep -o '"doc" *: *"[^"]*"' | head -n 1 | sed 's/^.*: *"//; s/"$//')
   if [ -n "$d" ] && [ -f "src/$1/$d" ]; then printf '%s\n' "$d"; return; fi
   for d in 프로젝트문서.md 기술문서.md README.md; do [ -f "src/$1/$d" ] && { printf '%s\n' "$d"; return; }; done
   for d in "src/$1/"*.md; do [ -f "$d" ] && { printf '%s\n' "${d##*/}"; return; }; done
@@ -93,7 +93,7 @@ check() {
     h=$(line_at HEAD "$id"); [ -n "$h" ] || continue
     if ! git cat-file -e "HEAD:${h#* }" 2>/dev/null || [ "${h%% *}" != "$(git show "HEAD:${h#* }" | hash)" ]; then add half "$id"; fi
   done
-  p=$(tr -d '\r' < "$F" 2>/dev/null | grep ' profile\.md$' | head -n 1)
+  p=$(tr -d '\r' 2>/dev/null < "$F" | grep ' profile\.md$' | head -n 1)
   me=; [ -n "$p" ] && [ -f profile.md ] && [ "${p%% *}" != "$(hash < profile.md)" ] && me='  - profile.md'
   out=$(report; say '내 정보가 마지막 전체 빌드 뒤에 바뀌었습니다:' "$me" '/portfolio-build(폴더 이름 없이) → 커밋 → push')
   [ -n "$out" ] && printf '%s\n' "$out" | sed 1d

@@ -8,7 +8,7 @@ argument-hint: "[프로젝트 폴더] [장면 — #s= 주소·제목 일부·번
 
 요청: `$ARGUMENTS` (비어 있으면 대화에서 프로젝트·장면·요청을 찾고, 모자라면 묻습니다)
 
-시작 전에 `CLAUDE.md`의 **반드시 지킬 원칙**을 다시 확인합니다. 형식은 [schema.md](../portfolio-build/schema.md) 「장면 고치기 파일」과 「슬라이드 `deck`」.
+시작 전에 `CLAUDE.md`의 **반드시 지킬 원칙**을 다시 확인합니다. 형식은 [schema.md](../portfolio-build/schema.md) 「장면 고치기 파일」과 「슬라이드 `deck`」, 줄이는 글의 어미는 「말투」.
 고친 결과는 `src/<폴더>/deck-edits.json`(수강생 소유)에 쓰고, 적용 스크립트 `.claude/skills/portfolio-build/deck-edits.py`가 `data/`에 반영합니다.
 **data JSON을 손으로 고치지 않습니다**(스크립트만). 프로젝트 문서(`.md`)는 이 명령에서 **절대 고치지 않습니다**.
 
@@ -88,7 +88,7 @@ argument-hint: "[프로젝트 폴더] [장면 — #s= 주소·제목 일부·번
 | 그림의 자리·크기 | `arrange`(아래 「배치 말 → 칸」). `pin`하지 않음 |
 | 그림·코드·표 바꾸기/빼기/더하기 | `pin` → `visuals`(0~3개, 원문 블록 참조만: `kind`·`n`·`fp`·(코드)`lines`·(이미지)`src`·`w`·`h`·`caption`, 다른 절이면 `sectionPath`). `visual`·`code`·`full`은 1개 이상, `screens`는 이미지 2~3개 |
 | 코드 줄 범위 | `pin` → 그 코드 참조의 `lines: [시작, 끝]`(펜스 제외 1부터). 20줄을 넘으면 렌더러가 "계속" 장면으로 나눔 |
-| 글 줄이기·원문 다른 문장으로 | `pin` → `title`·`lead`·`points[]`. 원문 문장이나 표 칸을 통째로 옮겼으면 `verbatim: true`, 줄이거나 합치거나 앞이나 뒤를 떼어 냈으면 `false`. `lead`는 80자, 요점 90자 안팎 |
+| 글 줄이기·원문 다른 문장으로 | `pin` → `title`·`lead`·`points[]`. 원문 문장이나 표 칸을 통째로 옮겼으면 `verbatim: true`, 줄이거나 합치거나 앞이나 뒤를 떼어 냈으면 `false`. `lead`는 80자, 요점 90자 안팎. 줄인 글의 어미는 같은 장면의 원문 글을 따라감(schema.md 「말투」) |
 | 나누기 | `pin <장면> --as <새 key>` → 두 pin의 `visuals`·`points`를 나눔(새 key는 `^[a-z][a-z0-9-]{1,31}$`, 예: `spawn-weight-code`). 새 장면의 `title`은 원래 그대로 두거나 원문 하위 제목으로. 요점이 없는 장면은 시각 자료가 가로 전체로 그려짐 |
 | 합치기 | `hide <없앨 장면> --into <남길 장면>` → 남길 장면 pin에 없앨 장면의 `visuals`·`points`를 옮겨 넣음(시각 자료 3개, 요점 4개까지). **넘치면** 어느 것을 남길지 장면 카드에서 수강생에게 묻고, 줄여 합치는 것은 수강생이 그쪽을 고를 때만(`verbatim: false`) |
 | 숨기기(빼기) | `hide` |
