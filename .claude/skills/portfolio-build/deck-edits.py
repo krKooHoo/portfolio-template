@@ -430,6 +430,10 @@ def anchor_of(slide):
     return {'key': slide.get('key'), 'sectionPath': slide.get('sectionPath') or [], 'sig': sigs(slide)}
 
 
+def near_anchor(slide, frm):                                       # 같은 절이고 시각 자료가 하나라도 겹치는가(그림이 더해지거나 빠진 같은 장면)
+    return last_title(slide) == last_title(frm) and (sigs(slide) == sorted(frm.get('sig') or []) or bool(set(sigs(slide)) & set(frm.get('sig') or [])))
+
+
 def same_anchor(slide, frm):                                       # 닻(절 + 시각 자료 서명)이 가리키는 장면인가
     return last_title(slide) == last_title(frm) and sigs(slide) == sorted(frm.get('sig') or [])
 
@@ -789,18 +793,20 @@ def apply_edits(data, edits, doc, rep):
             S.remove(s)
             rep.add('참고', '빌드 장면 "%s"의 그림이 모두 고친 장면에 이미 있어 뺐습니다(겹침 방지)' % s.get('key'))
     # 고른 배치: 장면을 고정하지 않고, 다 반영한 장면 위에 얹음(글·그림은 빌드 것이라 edited 표시를 붙이지 않음)
-    #   어느 장면인지는 닻(from)이 먼저, key는 그다음: 다시 빌드가 그 key를 다른 장면에 줬을 수 있음. 닻이 맞는 장면이 없으면(그림이나 절 제목이 바뀜) key로
+    #   어느 장면인가: ① 같은 key이고 닻(from)과 그림이 하나라도 겹침(빌드의 key 규칙과 같은 기준) ② 닻이 똑같은 장면 하나(다시 빌드가 그 key를 다른 장면에 줌) ③ 같은 key(절 제목이나 그림이 모두 바뀜)
     over = {b: k for k, b in rep.homes['pin'].items() if b}        # 빌드 장면 → 그 위의 고친 장면
 
     def home_of(x):
-        """배치 항목의 (지금 장면 key, 빌드 장면 key, 닻으로 찾았나) 또는 None"""
+        """배치 항목의 (지금 장면 key, 빌드 장면 key, ①·②로 찾았나) 또는 None"""
         k, pins_ = x['key'], rep.homes['pin']
         if k in pins_ and pins_[k] is None:                        # 더한 장면
             return k, None, True
         frm = frm_of(x, '배치를 고른 장면')
         b = find(base, pins_.get(k) or k)
+        if frm and k in pins_ and near_anchor(next(s for s in pins if isinstance(s, dict) and s.get('key') == k), frm):
+            return k, pins_[k], True                               # 고친 장면은 그 글과 그림이 그대로라 밑의 빌드 장면이 바뀌어도 그 장면
         same = [s for s in base if frm and same_anchor(s, frm)]
-        sure = bool(b and (not frm or same_anchor(b, frm)))
+        sure = bool(b and (not frm or near_anchor(b, frm)))
         if not sure and len(same) == 1:
             b, sure = same[0], True
         if not b or (same and not sure):                           # 없거나, 닻이 같은 장면이 여럿
@@ -825,8 +831,8 @@ def apply_edits(data, edits, doc, rep):
             continue
         rep.homes['arrange'][k] = h[0]
         t = find(S, h[0]) or find(S, h[1])
-        if t is None:                                              # 빌드에는 있는데 슬라이드에 없음 = 숨김·합치기·겹침 방지
-            rep.add('참고', '배치를 고른 장면 "%s"는 지금 숨겨져 있어 배치도 쉽니다(다시 보이면 돌아옴)' % h[0])
+        if t is None:                                              # 빌드에는 있는데 슬라이드에 없음 = 숨김·합치기·겹침 방지. 빌드에도 없음 = 더한 장면이 [필수] 오류
+            rep.add('참고', '배치를 고른 장면 "%s"는 %s' % (h[0], '지금 숨겨져 있어 배치도 쉽니다(다시 보이면 돌아옴)' if h[1] else '아직 반영되지 않아 배치도 쉽니다(위의 [필수]를 고치면 함께 반영)'))
             continue
         if h[0] != k:
             rep.add('참고', '배치를 고른 장면 "%s"는 다시 빌드로 key가 "%s"로 바뀌어 같은 절·같은 그림으로 찾아 반영했습니다' % (k, h[0]))
@@ -1074,8 +1080,9 @@ def main():
     under = lambda k: find(base, homes['pin'].get(k) or k)         # 그 장면 밑의 빌드 장면
 
     def lands(kind, k):
-        """장면 k에 닿는 숨김·배치 항목. k라는 장면이 없으면 예전 key로 부른 것"""
-        return [x for x in edits.get(kind) or [] if homes[kind].get(hkey(x), hkey(x)) == k or (k not in live and hkey(x) == k)]
+        """장면 k에 닿는 숨김·배치 항목(실제로 반영되는 것이 맨 앞). k라는 장면이 없으면 예전 key로 부른 것"""
+        out = [x for x in edits.get(kind) or [] if homes[kind].get(hkey(x), hkey(x)) == k or (k not in live and hkey(x) == k)]
+        return sorted(out, key=lambda x: homes[kind].get(hkey(x)) != k)
 
     if a.cmd in ('arrange', 'show', 'undo') and pin_of(key) is None:   # 고친 장면 밑의 빌드 key로 불러도 그 고친 장면
         key = next((k for k, b in homes['pin'].items() if b == key), key)
@@ -1116,7 +1123,7 @@ def main():
             print('장면 "%s"가 없습니다. 장면 key: %s' % (key, ', '.join(str(s.get('key', '')) for s in cur)))
             return 1
         print(json.dumps({'scene': 'd-%s' % key, 'edited': bool(c and c.get('edited')), 'group': (pin_of(key) or {}).get('group'),
-                          'arrange': {f: v for x in lands('arrange', key) if isinstance(x, dict) for f, v in x.items() if f in ARRANGE} or '자동',
+                          'arrange': {f: v for x in lands('arrange', key)[:1] if isinstance(x, dict) for f, v in x.items() if f in ARRANGE} or '자동',
                           'now': c, 'build': b if b != c else '(지금과 같음)'}, ensure_ascii=False, indent=2))
         return 0
     if a.cmd == 'add':
@@ -1158,6 +1165,9 @@ def main():
             p = copy_slide(src)
             p['key'], p['after'], p['group'] = nk, key, group
         else:
+            if pin_of(key) is not None and key not in homes['pin']:
+                print('고친 장면 "%s"가 지금 슬라이드에 반영되지 않고 있습니다(원래 장면의 절 제목이 바뀜) → 먼저 undo로 되돌린 뒤 다시 고치세요' % key)
+                return 1
             if pin_of(key) is not None:
                 print('이미 고친 장면입니다 → src/%s/%s의 pin에서 바로 고치세요' % (pid, EDITS))
                 return 0
@@ -1203,10 +1213,16 @@ def main():
         if not b and pin is None:
             print('장면 "%s"가 없습니다' % key)
             return 1
-        if not any(hkey(h) == key for h in edits['hide']):
+        at = homes['hide'].get(key)                                # 같은 key의 숨김 항목이 닿은 장면
+        if at != key:
+            was = next((x for x in edits['hide'] if isinstance(x, dict) and x.get('key') == key and not at), {})
+            for i, x in enumerate(edits['hide']):
+                if hkey(x) == key and at and at != key:            # 다시 빌드로 key가 바뀐 다른 장면을 숨기는 항목 → 지금 key로 고쳐 적음
+                    edits['hide'][i] = dict(x, key=at, **{'from': anchor_of(find(base, at))})
+            edits['hide'] = [x for x in edits['hide'] if hkey(x) != key]   # 어느 장면에도 닿지 않는 옛 항목(절 제목이 바뀜)은 새 닻으로 바꿈
             h = {'key': key, 'from': anchor_of(b) if b else pin['from']}
-            if group:
-                h['group'] = group
+            if group or was.get('group'):
+                h['group'] = group or was['group']
             edits['hide'].append(h)
         save_edits(ep, edits)
         print('장면 "%s"를 숨김 목록에 넣었습니다 → apply로 반영' % key)

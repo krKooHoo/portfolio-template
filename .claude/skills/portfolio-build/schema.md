@@ -300,7 +300,7 @@
 |---|---|
 | `pin[]` | **장면 통째**(위 「장면」 규칙 그대로: `key`·`chapter`·`layout`·`tab`·`title`·`lead`·`sectionPath`·`points`·`visuals`) + 선택 `after`·`from`. 배열 순서 = 적용 순서. 빌드 장면과 key가 같으면 그 장면을 바꾸고, 없으면 새 장면 |
 | `pin[].after` | 같은 장 안에서 이 장면 바로 뒤에 놓을 장면 key. 없거나 숨긴 장면이면 옮기지 않음(새 장면은 그 장 끝) |
-| `pin[].from`·`hide[].from`·`arrange[].from` | 닻: 원래 빌드 장면의 `key`·`sectionPath`·시각 자료 서명. `deck-edits.py pin`·`hide`·`arrange`가 채우며 **손대지 않습니다**. 다시 빌드로 key가 바뀌어도 같은 절(제목 그대로)·같은 그림의 장면을 찾아 다시 붙이는 데 씀. 절 제목이 바뀌면 다시 붙지 않습니다(고아) |
+| `pin[].from`·`hide[].from`·`arrange[].from` | 닻: 원래 빌드 장면의 `key`·`sectionPath`·시각 자료 서명. `deck-edits.py pin`·`hide`·`arrange`가 채우며 **손대지 않습니다**. 다시 빌드로 key가 바뀌어도 같은 절(제목 그대로)·같은 그림의 장면을 찾아 다시 붙이는 데 씀. 절 제목이 바뀌면 `pin`·`hide`는 다시 붙지 않습니다(고아 — `hide`는 다시 숨기면, `pin`은 되돌린 뒤 다시 고치면 됨). `arrange`는 key가 그대로면 붙습니다 |
 | `pin[].group`·`hide[].group` | 묶음: 나누기(`pin --as`)·합치기(`hide --into`)로 함께 생긴 항목. `undo`는 같은 묶음을 함께 지움. 스크립트가 채우며 손대지 않습니다 |
 | `hide[]` | 숨길 장면. `{ "key", "from" }` 또는 key 글자 |
 | `arrange[]` | 고른 배치(아래 표). 명령 `arrange`가 씀. 배치를 고른 장면이 없으면 이 칸도 없음 |
