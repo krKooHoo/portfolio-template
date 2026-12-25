@@ -303,8 +303,9 @@ dialog.lightbox::backdrop { background: rgba(10, 11, 14, .82); }
 }
 
 /* 인쇄 폭(A4 글줄 680px)에서 표가 낱말 단위 줄바꿈으로 들어가는지 재는 상자 — doc.js ⑥-2가 잠깐 붙였다 뗌.
-   위 @media print의 표 규칙과 같은 값(바꿀 때 함께) */
+   위 @media print의 표 규칙과 같은 값(바꿀 때 함께). :is의 #pf는 없는 id로, 우선순위만 높입니다 — 화면에서 재므로 theme/my.css의
+   화면용 표 크기가 섞이지 않게. 원문 html 표의 style="…"은 인쇄에서처럼 이겨야 해서 !important를 쓰지 않습니다 */
 .md.print-probe { position: absolute; left: -10000px; top: 0; visibility: hidden; pointer-events: none; }
-.md.print-probe table { width: auto; font-size: 9pt; }
-.md.print-probe :is(th, td) { padding: 4pt 6pt; white-space: normal; overflow-wrap: break-word; }
-.md.print-probe :is(th, td) a { overflow-wrap: anywhere; }
+.md:is(.print-probe, #pf) table { width: auto; font-size: 9pt; }
+.md:is(.print-probe, #pf) :is(th, td) { padding: 4pt 6pt; font-size: inherit; white-space: normal; overflow-wrap: break-word; }
+.md:is(.print-probe, #pf) :is(th, td) a { overflow-wrap: anywhere; }

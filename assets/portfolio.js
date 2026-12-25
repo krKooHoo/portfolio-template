@@ -1,4 +1,4 @@
-// 포트폴리오 페이지(index.html) — 아래로 읽는 한 페이지 + A4 인쇄(제출 PDF)
+// 포트폴리오 페이지(index.html, 늘 이 페이지가 열리는 고정 주소는 portfolio.html) — 아래로 읽는 한 페이지 + A4 인쇄(제출 PDF)
 //   순서: 머리(이름·정체성·연락처) → 자기소개 → 기술 스택 → 프로젝트마다 소개 + 기능 소개 → 한눈에 보기 → 연락처
 //   기능 소개: 화면(그 기능 절의 이미지 highlights[].image만)은 왼쪽에 모으고, 기능 설명과 [슬라이드 열기]는 오른쪽 목록에 한 열로 맞춤
 //   모든 글은 data/portfolio.json·data/projects/*.json 값 그대로입니다. 절 이름·버튼 같은 UI 문구는 문구 표(PF.t, assets/strings.js + theme/strings.tsv)에서 옵니다.
@@ -34,8 +34,9 @@
     if (PF.guardFileProtocol(root)) { info.errors.push('file:// — 로컬 서버로 열어야 합니다'); return; }
     let pf;
     const strings = PF.loadStrings();                                   // 실패해도 기본 문구(던지지 않음)
-    try { pf = await PF.loadJSON('data/portfolio.json'); }
+    try { pf = (await window.PFData) || await PF.loadJSON('data/portfolio.json'); }   // PFData: index.html 머리에서 먼저 받아 둔 것(없거나 실패했으면 여기서 받음)
     catch (err) { info.errors.push(`data/portfolio.json: ${err && err.message || err}`); PF.noData(root, err); return; }
+    if (await window.PFHome) await new Promise(() => {});              // 첫 화면이 custom/이라 넘어가는 중 → 그리지 않음
     PF.applyTheme(pf.settings?.accent);
     const projects = (await Promise.all((pf.projects || []).map((id) => PF.loadJSON(`data/projects/${encodeURIComponent(id)}.json`)
       .catch((err) => {                                                 // 그 프로젝트만 빼고 그리되, 점검(report().errors)에는 남김 — 조용히 사라지지 않게

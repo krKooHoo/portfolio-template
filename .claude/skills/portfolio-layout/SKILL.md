@@ -12,7 +12,7 @@ argument-hint: "<레퍼런스 주소 | (스크린샷 첨부)> [덧붙일 요청]
 내 포트폴리오의 절(머리·자기소개·기술 스택·프로젝트 소개·기능 소개·한눈에 보기·연락처)에 맞춘 뒤 **`theme/layout.json` 한 파일**에 씁니다.
 그 파일은 `/portfolio-custom`(직접 생성 모드)이 읽어 `custom/index.html`을 그 배치로 그립니다.
 
-- **쓰는 파일은 `theme/layout.json` 하나뿐입니다.** 렌더러(`index.html`·`project.html`·`doc.html`·`assets/`)·`src/`·`profile.md`·`data/`·`custom/`은 고치지 않습니다.
+- **쓰는 파일은 `theme/layout.json` 하나뿐입니다.** 렌더러(`index.html`·`portfolio.html`·`project.html`·`doc.html`·`assets/`)·`src/`·`profile.md`·`data/`·`custom/`은 고치지 않습니다.
   포트폴리오 페이지(`index.html`)와 제출 PDF의 배치는 그대로입니다(A4 인쇄와 슬라이드 측정이 고정 배치에 맞춰져 있음). 배치를 바꾼 페이지는 `custom/` 쪽에 따로 생깁니다.
 - **글·그림·로고·회사/서비스 이름·주소는 가져오지 않습니다.** 측정 스크립트는 상자의 위치·크기·배경 유무·글자 크기 같은 숫자만 잽니다. 남의 페이지를 베낀 포트폴리오가 되면 안 됩니다.
 - 색·모양·영문 글꼴은 이 명령이 아니라 `/portfolio-theme`입니다. 둘은 함께 써도 됩니다.

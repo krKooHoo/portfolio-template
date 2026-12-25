@@ -1,6 +1,6 @@
 # 데이터 스키마 (data/)
 
-고정 렌더러(`index.html`, `project.html`, `doc.html`)가 읽는 데이터 형식입니다. **이 형식을 정확히 지킵니다.**
+고정 렌더러(`index.html`과 같은 페이지의 고정 주소 `portfolio.html`, `project.html`, `doc.html`)가 읽는 데이터 형식입니다. **이 형식을 정확히 지킵니다.**
 값이 없으면 문자열은 `""`, 배열은 `[]`, 객체 필드는 `null` — **추측해서 채우지 않습니다.**
 
 ## `data/portfolio.json`
@@ -19,7 +19,8 @@
   },
   "settings": {
     "layout": "project",
-    "accent": "#2F6FEB"
+    "accent": "#2F6FEB",
+    "home": ""
   },
   "skills": [
     {
@@ -38,6 +39,7 @@
 | `profile.*` | **`profile.md`에서만.** 자기소개(`intro`)는 고쳐 쓰지 않고 그대로 |
 | `settings.layout` | `"project"` 또는 `"stack"` (profile.md `구성 방식`, 없으면 `"project"`) |
 | `settings.accent` | `#RRGGBB` 형식. 형식이 틀리면 `"#2F6FEB"` + 리포트에 알림 |
+| `settings.home` | (선택) `주소/`로 열 때 보일 첫 화면. profile.md `첫 화면`이 `custom`이면 `"custom"`(`/portfolio-custom`으로 만든 `custom/index.html`), `포트폴리오`이거나 비었거나 줄이 없으면 `""`(원래 포트폴리오 페이지). 그 밖의 값도 `""` + 리포트에 알림. 필드가 없는 예전 데이터는 `""`와 같습니다 |
 | `skills[]` | 3~8개. 기술마다 `evidence`(근거)가 **1개 이상**. 근거 없는 기술은 넣지 않음 |
 | `skills[].name` | 원문에 나온 기술명, 또는 원문의 **구체 항목을 묶는 상위 범주** (싱글톤·Strategy → "디자인 패턴", `csharp` 코드 → "C#") |
 | `skills[].evidence[].text` | "무엇을 만들었는지" 한 줄(40자 내외). 프로젝트 문서에 있는 사실만. 상위 범주로 묶었다면 **원문의 구체 용어**를 문장에 넣음 |
