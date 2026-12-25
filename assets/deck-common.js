@@ -189,7 +189,7 @@
   }
 
   // ── 참고 지표(결정 G8): 빨간 배지·audit에 넣지 않고 report().info.notes에만. {id, type, value, detail} — 장면 번호는 report()가 채움 ──
-  //   type: low-fill(채움률 60% 미만) · tiny-diagram(다이어그램 실효 글자 10px 미만) · long-code(20줄 넘어 나뉨) · many-scenes(30장 초과) · auto-mode · font-floor
+  //   type: low-fill(채움률 60% 미만) · tiny-diagram(다이어그램 실효 글자 10px 미만) · long-code(20줄 넘어 나뉨) · many-scenes(30장 초과) · elk-fallback(ELK 배치 도구를 못 받음) · auto-mode · font-floor
   function note(id, type, value, detail = '') {
     const info = window.PFScene.info || (window.PFScene.info = {});
     (info.notes || (info.notes = [])).push({ id, type, value, detail });
@@ -253,10 +253,30 @@
     const hAt = (w) => { Object.assign(fin.style, { zoom: '1', width: `${Math.max(1, Math.floor(w))}px` }); return fin.offsetHeight; };
     return { k, table: true, min: 14 / 15, max: 1, hAt };
   }
+  // 표 안 그림 한 장을 높이 h 이하로(비율 유지, 원래 크기보다 키우지 않음). 원래 크기는 data-w·data-h(project-deck.js가 적음)
+  function tableImgHeight(img, h) {
+    const w0 = +img.dataset.w, h0 = +img.dataset.h, hh = Math.min(h0, h);
+    img.width = Math.max(1, Math.round((hh * w0) / h0)); img.height = Math.max(1, Math.round(hh));
+  }
+  const picsOf = (fin) => [...fin.querySelectorAll('table[data-pics] img')];
+  // 그림만 든 표: 폭 bw·높이 bh 안에 들어가는 가장 큰 그림 높이로. 120px에서도 안 들어가면 false(→ 글자 표처럼 배율로 줄임)
+  function fitPics(fin, imgs, bw, bh) {
+    Object.assign(fin.style, { zoom: '1', width: `${bw}px` });
+    const at = (h) => { imgs.forEach((i) => tableImgHeight(i, h)); return fin.offsetHeight <= bh + 0.5 && fin.scrollWidth <= bw + 1; };
+    if (!at(120)) return false;
+    let lo = 120, hi = Math.min(bh, Math.max(...imgs.map((i) => +i.dataset.h)));
+    if (hi <= lo || at(hi)) return true;
+    for (let k = 0; k < 8; k++) { const m = (lo + hi) / 2; if (at(m)) lo = m; else hi = m; }
+    return at(Math.floor(lo));
+  }
   // 시각 자료 상자 안에서 그림 말고 차지하는 높이: 캡션 + 원문 문제 띠(visual-changed). 상자 안 간격 6px씩
   const capOf = (box) => [...box.querySelectorAll(':scope > figcaption, :scope > .pf-vband')].reduce((a, c) => a + c.offsetHeight + 6, 0);
+  // 표가 얼마나 크게 보이는가(배치 점수): 글자 표는 배율, 그림만 든 표는 그림이 원래 크기의 몇 배로 보이는지의 평균
+  const tableScale = (fin, z) => { const imgs = picsOf(fin); return imgs.length ? z * imgs.reduce((a, i) => a + Math.min(1, i.offsetHeight / +i.dataset.h), 0) / imgs.length : z; };
   // 표: 폭 bw에서 높이 bh 안에 들어가는 가장 큰 배율(하한까지)
   function fitTable(fin, bw, bh, min) {
+    const imgs = picsOf(fin);
+    if (imgs.length && fitPics(fin, imgs, bw, bh)) return 1;
     const at = (z) => { Object.assign(fin.style, { zoom: String(z), width: `${bw / z}px` }); return fin.offsetHeight * z <= bh + 0.5 && fin.scrollWidth <= bw / z + 1; };
     if (at(1)) return 1;
     if (!at(min)) return min;
@@ -282,11 +302,22 @@
     };
     if (arr === 'one' || n === 1) out[0] = contain(0, W, H - caps[0]);
     else if (arr === 'col') {
-      // 세로로 쌓기: 표는 똑같이 나눈 몫까지 받되 칸 폭에서의 실제 높이가 더 작으면 그만큼만(남는 높이는 다이어그램·그림에)
+      // 세로로 쌓기: 표의 높이를 먼저 떼어 두고 남은 높이를 그림·다이어그램·코드가 나눔(표는 글자 하한이 있어 같은 비율로 줄이면 잘림)
+      //   표의 몫 = 칸 폭에서의 실제 높이. 똑같이 나눈 몫보다 크면 그 몫까지만 주되, 글자 하한에서도 모자라면 하한에 필요한 만큼.
+      //   다른 자료가 함께 있으면 그쪽에 칸의 30%는 남김(표만 보이고 그림이 사라지지 않게)
       const avail = H - GAP * (n - 1) - caps.reduce((a, c) => a + c, 0);
-      const need = nat.map((t) => (t.table ? Math.min(avail / n, t.hAt(W)) : t.k === 'code' ? t.nh : W / t.ar));
-      const f = Math.min(1, avail / Math.max(1, need.reduce((a, x) => a + x, 0)));
-      nat.forEach((t, i) => { out[i] = contain(i, W, need[i] * f); });
+      const sum = (list) => list.reduce((a, x) => a + x, 0);
+      const forTables = nat.map((t) => {
+        if (!t.table) return 0;
+        const full = t.hAt(W), share = avail / n;
+        return full <= share ? full : Math.min(full, Math.max(share, Math.ceil(t.hAt(W / t.min) * t.min) + 1));
+      });
+      const room = nat.some((t) => !t.table) ? avail * 0.7 : avail;
+      const ft = Math.min(1, room / Math.max(1, sum(forTables)));
+      const rest = avail - sum(forTables) * ft;
+      const others = nat.map((t) => (t.table ? 0 : t.k === 'code' ? t.nh : W / t.ar));
+      const fo = Math.min(1, rest / Math.max(1, sum(others)));
+      nat.forEach((t, i) => { out[i] = contain(i, W, t.table ? forTables[i] * ft : others[i] * fo); });
     } else {
       const avail = W - GAP * (n - 1);
       const ars = nat.map((t) => (t.table ? 1.6 : t.ar));
@@ -298,7 +329,7 @@
       if (!t.table) return;
       const fin = boxes[i].querySelector(':scope > .vmedia > .fit-in'), o = out[i];
       const z = fitTable(fin, o.w, o.h, t.min);
-      o.z = fin.offsetHeight * z <= o.h + 0.5 && fin.scrollWidth <= o.w / z + 1 ? z : 0.01;
+      o.z = fin.offsetHeight * z <= o.h + 0.5 && fin.scrollWidth <= o.w / z + 1 ? tableScale(fin, z) : 0.01;
     });
     return { out, nat, caps };
   }
@@ -351,7 +382,7 @@
           if (t.k === 'code') { z = Math.max(t.min, Math.min(1, o.w / t.nw, o.h / t.nh)); Object.assign(fin.style, { zoom: String(z), width: `${o.w / z}px` }); }
           else z = fitTable(fin, o.w, o.h, t.min);
           fin.dataset.pfFz = z.toFixed(3);
-          box.dataset.sc = z.toFixed(3);
+          box.dataset.sc = (t.table ? tableScale(fin, z) : z).toFixed(3);
         }
       });
     }
@@ -406,5 +437,5 @@
   }
 
   Object.assign(PF, { sleep, loadFonts, imageSize, measureRoot, dropMeasure, scene, body, fitsScene, fitsM, pack, shrinkOrClip, guard, msgScene, DOT, imgTag, extLinks, refitOnLateFont,
-                      projectIntro, note, fillOf, noteFill, vband, fitVisuals, visScore, minFonts, deckSceneNear, FLOOR, extEn });
+                      projectIntro, note, fillOf, noteFill, vband, fitVisuals, tableImgHeight, visScore, minFonts, deckSceneNear, FLOOR, extEn });
 })();

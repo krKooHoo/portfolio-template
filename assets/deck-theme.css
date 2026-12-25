@@ -248,6 +248,7 @@ table.md-table td { padding: 7px 11px; border-bottom: 1px solid var(--line); ver
 table.md-table tbody tr:nth-child(even) td { background: var(--zebra); }
 table.md-table code { font-size: max(.86em, 12px); }   /* 머리 칸(13px) 안 코드도 코드 하한 12px 아래로 내려가지 않게 */
 table.md-table img { max-height: 120px; max-width: 100%; height: auto; }   /* width·height 속성(렌더러가 미리 잰 크기)으로 불러오기 전에도 자리를 잡음 */
+table.md-table[data-pics] img { max-height: none; margin: 0 auto; }        /* 그림만 든 표: 높이는 fitVisuals가 정함(PF.tableImgHeight) */
 .vbox[data-kind] > .pf-vband { min-width: 0; }                         /* 그림 상자 안 띠는 상자 폭에 맞춰 꺾임(높이는 fitVisuals가 다시 잼) */
 .cards { display: grid; gap: 12px; align-content: center; min-width: 0; }
 .cards.row { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); align-items: stretch; }
@@ -269,6 +270,7 @@ table.md-table img { max-height: 120px; max-width: 100%; height: auto; }   /* wi
 .fstep p { font-size: 15px; line-height: 1.58; color: var(--ink); }
 .fstep.res { background: color-mix(in srgb, var(--ok) 16%, var(--card)); border-color: color-mix(in srgb, var(--ok) 50%, var(--card)); }
 .flow.col .fstep { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; align-items: start; padding: 11px 14px; }
+.flow.col .fstep > p:only-child { grid-column: 1 / -1; }                /* 라벨이 없는 카드: 라벨 자리를 비워 두지 않고 카드 폭 전체 */
 .flow.col .fstep .labelchip { justify-content: center; }
 .scr-row { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 22px; }
 .pf-sizing .scr-row { align-items: stretch; }

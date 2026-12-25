@@ -111,12 +111,14 @@
   async function renderMermaid(els) {
     if (!els.length) return;
     if (!window.mermaid) { els.forEach((el) => svgCache.set(el, { error: 'Mermaid를 불러오지 못했습니다' })); return; }
-    mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose', fontFamily: 'Pretendard, sans-serif', suppressErrorRendering: true });
+    PF.md.mermaidInit({ suppressErrorRendering: true });
+    const todo = els.filter((el, i) => !svgCache.has(el) && els.indexOf(el) === i);
+    const ready = await PF.md.mermaidTexts(todo.map((el) => el.querySelector('code')?.textContent || ''));
+    if (ready.elk) info.elk = ready.elk;
     if (!mmdHost) { mmdHost = document.createElement('div'); mmdHost.setAttribute('aria-hidden', 'true'); Object.assign(mmdHost.style, { position: 'absolute', left: '-20000px', top: '0', width: '1280px', visibility: 'hidden' }); document.body.appendChild(mmdHost); }
     let n = 0;
-    for (const el of els) {
-      if (svgCache.has(el)) continue;
-      const text = el.querySelector('code')?.textContent || '';
+    for (const [i, el] of todo.entries()) {
+      const text = ready.texts[i];
       try { const { svg } = await mermaid.render(`dk-mmd-${n++}`, text, mmdHost); svgCache.set(el, { svg }); }
       catch (err) { svgCache.set(el, { error: String(err?.message || err).split('\n')[0].slice(0, 120) }); info.errors.push('mermaid: ' + (err?.message || err)); }
     }
@@ -132,7 +134,7 @@
         if (ref.kind === 'mermaid') mm.push(r.el);
         if (ref.kind === 'image') { const src = r.el.getAttribute('src'); const d = ref.w && ref.h ? { w: ref.w, h: ref.h } : await PF.imageSize(src); return { ref, ...r, src, d }; }
         // 표 안 그림: 불러오기 전 높이로 재면 나중에 표가 커져 조용히 잘림 → 크기를 먼저 받아 두고 복제본에 width·height를 적음(vboxHtml)
-        if (ref.kind === 'table' && r.el) return { ref, ...r, imgDims: await Promise.all([...r.el.querySelectorAll('img')].map((i) => PF.imageSize(i.getAttribute('src')))) };
+        if (ref.kind === 'table' && r.el) return { ref, ...r, doc: p.doc, imgDims: await Promise.all([...r.el.querySelectorAll('img')].map((i) => PF.imageSize(i.getAttribute('src')))) };
         return { ref, ...r };
       }))).map((v) => (sl.edited ? { ...v, edited: true } : v));             // 장면 고치기로 고친 장면: 원문 문제 띠 문구가 다름
     }
@@ -168,16 +170,21 @@
       const all = codeLines(v.el).length, [a, b] = chunk;
       const lang = LANG[langOf(v.el)] || '';
       const part = a > 1 || b < all ? PF.t('deck.code-lines', { a, b, all }) : '';
-      return `<figure class="vbox" data-kind="code"><div class="vmedia"><div class="fit-in"><pre>${codeHtml(v.el, a, b)}</pre></div></div>${cap([lang, part].filter(Boolean).map(esc).join(' · '))}${warn}</figure>`;
+      const said = v.ref.caption?.text ? inline(v.ref.caption.text) : '';   // 데이터의 설명이 있으면 언어·줄 범위 앞에
+      return `<figure class="vbox" data-kind="code"><div class="vmedia"><div class="fit-in"><pre>${codeHtml(v.el, a, b)}</pre></div></div>${cap([said, ...[lang, part].filter(Boolean).map(esc)].filter(Boolean).join(' · '))}${warn}</figure>`;
     }
     if (k === 'table') {
       const t = v.el.cloneNode(true);
       t.classList.add('md-table');
       t.querySelectorAll('img').forEach((i, n) => {                       // 행을 나누기 전에(원본과 같은 순서로) 크기를 적음
         const d = v.imgDims?.[n];
-        if (d) { const h = Math.min(d.h, 120); i.width = Math.round((h * d.w) / d.h); i.height = h; }   // CSS max-height 120px와 같은 크기
+        if (d) { Object.assign(i.dataset, { w: d.w, h: d.h }); PF.tableImgHeight(i, 120); }
         i.loading = 'lazy'; i.decoding = 'async';
       });
+      // 본문 칸에 글이 없고 그림뿐인 표(전/후 비교 등): 그림이 주인공이므로 120px로 묶지 않고 칸에 들어가는 만큼 키움(fitVisuals)
+      const cells = [...t.querySelectorAll('tbody td')];
+      if (cells.some((c) => c.querySelector('img')) && cells.every((c) => !c.textContent.trim()) && [...t.querySelectorAll('tbody img')].every((i) => i.dataset.w)) t.dataset.pics = '1';
+      t.querySelectorAll('a[href]').forEach((a) => PF.md.classifyLink(a, { id, doc: v.doc, outside: true }));
       if (chunk) { const rows = [...t.querySelectorAll('tbody tr')]; rows.forEach((r, i) => { if (i < chunk[0] || i >= chunk[1]) r.remove(); }); }
       return `<figure class="vbox" data-kind="table"><div class="vmedia"><div class="fit-in">${t.outerHTML}</div></div>${cap(v.ref.caption?.text ? inline(v.ref.caption.text) : '')}${warn}</figure>`;
     }
@@ -311,6 +318,12 @@
     if (auto) cover.querySelector('.pf-foot > span').insertAdjacentHTML('beforeend', '<span class="pf-autoband" data-pf-ui="note">예전 데이터로 자동 구성 — /portfolio-build를 다시 실행하면 슬라이드가 됩니다</span>');
 
     // 장 → 장 표지 + 장면들
+    //   회고: 보통은 맨 뒤에 따로 두고 목차에도 한 줄. 데이터가 회고 절의 그림·표를 장으로 넣었으면(같은 절의 장면이 이미 있으면)
+    //   따로 두지 않고 그 장의 마지막 장면으로 이어 붙임 — '결과와 회고'가 장과 목차에 두 번 나오지 않고, 달성·아쉬운 점·계획도 빠지지 않게
+    const retroSec = PF.normTitle(p.retro?.section);
+    const inRetro = (path) => (path || []).some((t) => PF.normTitle(t) === retroSec);
+    const host = auto || !retroSec ? null : model.find((c) => c.slides.some((x) => inRetro(x.sectionPath))) || null;
+    const retro = buildRetro(p.retro || {}, p, foot, auto, host?.title);
     const chapterScenes = [];
     const tocItems = [];
     model.forEach((c, ci) => {
@@ -327,21 +340,24 @@
         scenes.forEach((s) => used.add(s.id));
         slides.push({ sl, scenes });
       });
+      if (c === host && retro.length) slides.push({ sl: { title: PF.t('deck.retro') }, scenes: retro });
       const chs = chapterScene(c, ci, chId, slides, foot, auto, p.title);
       chapterScenes.push(chs, ...slides.flatMap((x) => x.scenes));
       tocItems.push({ c, chId, n: slides.reduce((a, x) => a + x.scenes.length, 0) });
     });
-    const retro = buildRetro(p.retro || {}, p, foot, auto);
+    const tail = host ? [] : retro;
     const end = endScene(p, foot, ext, auto);
-    const toc = tocScene(p, foot, tocItems, retro, auto);
-    const all = [cover, toc, ...chapterScenes, ...retro, end];
+    const toc = tocScene(p, foot, tocItems, tail, auto);
+    const all = [cover, toc, ...chapterScenes, ...tail, end];
     PF.noteFill(all, { fill: !auto });                                  // 예전 데이터 자동 구성은 채움률 참고를 내지 않음(다시 빌드 안내 1건만)
     if (auto) PF.note('cover', 'auto-mode', 1, '예전 데이터로 자동 구성(다시 빌드하면 슬라이드)');
     else if (all.length > 30) PF.note('cover', 'many-scenes', all.length, `장면 ${all.length}장(권장 15~30장)`);
+    if (info.elk === 'fallback') PF.note('cover', 'elk-fallback', 1, 'ELK 배치 도구를 받지 못해 다이어그램을 기본 배치로 그림(네트워크 확인)');
     Object.assign(info.summary, { scenes: all.length, chapters: model.length, slides: model.reduce((a, c) => a + c.slides.length, 0), mode: info.mode });
     mark('summary');
     remapHash(p, all, model);
     deck.replaceChildren(...all);
+    deck.querySelectorAll('.vbox[data-kind="mermaid"] svg').forEach(PF.md.svgLinks);
     deck.querySelectorAll('img').forEach((i) => { if (!i.hasAttribute('loading')) i.loading = 'lazy'; i.decoding = 'async'; });
     mark('assembled');
   }
@@ -408,7 +424,7 @@
   }
 
   // 결과와 회고: ✓ 달성 카드 │ 아쉬운 점 → 개선 계획 표. 안 들어가면 두 장으로
-  function buildRetro(r, p, foot, auto) {
+  function buildRetro(r, p, foot, auto, group = PF.t('deck.retro')) {
     const ach = r.achieved || [], reg = r.regrets || [], plan = r.plans || [];
     if (!ach.length && !reg.length && !plan.length) return [];
     const n = Math.max(reg.length, plan.length);
@@ -416,7 +432,7 @@
     const pairHtml = n ? `<table class="mini"><thead><tr><th scope="col">△ ${esc(PF.t('deck.regrets'))}</th><th scope="col">→ ${esc(PF.t('deck.plans'))}</th></tr></thead><tbody>${Array.from({ length: n }, (_, i) => `<tr><td>${inline(reg[i] || '')}</td><td class="p">${inline(plan[i] || '')}</td></tr>`).join('')}</tbody></table>` : '';
     const make = (html, one, i, cnt) => {
       const s = PF.scene({ id: i === 0 ? 'retro' : `retro-${i + 1}`, tpl: 'P6', eyebrow: PF.t('deck.retro-eyebrow'), rlabel: p.title, title: PF.t('deck.retro'), sub: cnt > 1 ? `${i + 1}/${cnt}` : '', foot,
-        sec: PF.t('deck.retro'), group: PF.t('deck.retro') });
+        sec: PF.t('deck.retro'), group });
       PF.body(s).innerHTML = `<div class="pf-fill"><div class="rt${one ? ' one' : ''}">${html}</div></div>`;
       return band(s, auto);
     };

@@ -71,13 +71,15 @@
   }
 
   // 지문: code·mermaid = 첫 번째 비어 있지 않은 줄(60자), table = 머리 칸 글자를 |로
+  //   60자로 자른 자리가 빈칸이면 그 빈칸도 뗌 — 데이터에 끝 빈칸이 있든 없든 같은 지문으로 봄(deck-edits.py의 cut60과 같은 규칙)
   const squash = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  const cut60 = (s) => squash(s).slice(0, 60).trimEnd();
   function fpOf(el, kind) {
     if (kind === 'table') { const row = el.querySelector('tr'); return row ? squash([...row.children].map((c) => squash(c.textContent)).join('|')) : ''; }
     const line = (el.textContent || '').split('\n').map((x) => x.trim()).find((x) => x && !(kind === 'mermaid' && x.startsWith('%%'))) || '';   // mermaid는 %%{init…}%% 지시 줄을 건너뜀
-    return squash(line).slice(0, 60);
+    return cut60(line);
   }
-  const fpSame = (a, b, kind) => { const x = squash(a), y = squash(b); return kind === 'table' ? x === y : x.slice(0, 60) === y.slice(0, 60); };
+  const fpSame = (a, b, kind) => (kind === 'table' ? squash(a) === squash(b) : cut60(a) === cut60(b));
   const normSrc = (s) => decode(String(s || '')).replace(/^\.\//, '');
 
   // 원문 블록 하나 찾기. ref = { kind, n?, src?, fp?, sectionPath? }, path = 장면의 sectionPath
@@ -112,5 +114,66 @@
     return null;
   }
 
-  PF.md = { parse, index, findSection, pick, fpOf, firstVisual, isRelative, decode };
+  // 문서 안 링크 → 이 사이트에서 열리는 주소와 여는 방법(결정 F10). doc.html과 슬라이드에 옮겨 온 표가 같은 규칙을 씀
+  //   메일: 그대로 · 바깥 주소: 새 탭 · 다른 프로젝트의 문서(../<폴더>/*.md): 그 상세 문서를 새 탭 · 그 밖의 상대 파일: 원문 파일을 새 탭
+  //   같은 문서의 절(#절, <이 문서>.md#절): 상세 문서에서는 같은 탭 이동, 슬라이드(outside)에서는 상세 문서의 그 절을 새 탭
+  function classifyLink(a, { id, doc, outside = false }) {
+    const h = a.getAttribute('href') || '';
+    if (/^mailto:/i.test(h)) return;
+    const toSelf = (frag) => {
+      if (!outside) return a.setAttribute('href', frag || '#top');
+      a.setAttribute('href', PF.docUrl(id) + frag);
+      PF.markNewTab(a);
+    };
+    if (h.startsWith('#')) { if (outside) toSelf(h); return; }
+    if (h.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(h)) return PF.markNewTab(a);
+    if (!h) return;
+    const k = h.indexOf('#');
+    const path = decode(k < 0 ? h : h.slice(0, k)).replace(/^\.\//, '');
+    const frag = k < 0 ? '' : h.slice(k);
+    if (!path || path === doc) return toSelf(frag);
+    const other = /^\.\.\/([^/]+)\/[^/]+\.md$/i.exec(path);
+    a.setAttribute('href', other ? PF.docUrl(other[1]) + frag : PF.srcPath(id, path) + frag);
+    PF.markNewTab(a);
+  }
+
+  // ── Mermaid 설정과 배치(두 페이지 공용) ──
+  //   배치는 기본(dagre). 선이 많이 꼬이는 그림만 문서의 그 그림 첫 줄에 %%{init: {"layout": "elk"}}%% 를 적으면 ELK로 배치합니다
+  //   (docs/3-writing.md). 적은 그림이 있을 때만 배치 도구(압축 약 0.5MB)를 받고, 받지 못하면 그 설정만 기본 배치로 바꿔 그립니다
+  //   — 도구 없이 elk를 그대로 두면 상태 다이어그램 등은 오류로 아예 그려지지 않기 때문입니다.
+  const ELK_URL = 'https://cdn.jsdelivr.net/npm/@mermaid-js/layout-elk@0.1.7/dist/mermaid-layout-elk.esm.min.mjs';
+  const ELK = /(["']?)\b(layout|defaultRenderer)\1(\s*:\s*)(["']?)elk(?:\.\w+)?\4/g;
+  const CONFIG = /%%\{[\s\S]*?\}%%|^\s*---[ \t]*\n[\s\S]*?\n[ \t]*---/g;   // 설정이 적히는 곳(지시 줄·머리글)만 봄 — 그림 속 글자의 'layout: elk'는 건드리지 않음
+  const wantsElk = (text) => (String(text).match(CONFIG) || []).some((c) => c.search(ELK) >= 0);
+  const withoutElk = (text) => text.replace(CONFIG, (c) => c.replace(ELK, (m, q, key, colon, v) => `${q}${key}${q}${colon}${v}${key === 'layout' ? 'dagre' : 'dagre-wrapper'}${v}`));
+  let elk = null;                                                      // 한 번만 받음 → true(쓸 수 있음) | false
+  function loadElk() {
+    elk ??= Promise.race([
+      import(ELK_URL).then(async ({ default: layouts }) => {
+        await Promise.all(layouts.map((l) => l.loader()));              // 실제 배치 코드(따로 나뉜 파일)까지 받아 봄
+        mermaid.registerLayoutLoaders(layouts);
+        return true;
+      }).catch((err) => { console.warn('[mermaid] ELK 배치 도구를 받지 못해 기본 배치로 그립니다:', err?.message || err); return false; }),
+      new Promise((r) => setTimeout(r, 15000, false)),
+    ]);
+    return elk;
+  }
+  function mermaidInit(extra = {}) {
+    window.mermaid?.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose', fontFamily: 'Pretendard, sans-serif', ...extra });
+  }
+  // 다이어그램 원문들 → { texts: 그대로 그릴 수 있는 원문들, elk: ''(쓰지 않음) | 'ok' | 'fallback'(받지 못해 기본 배치) }
+  async function mermaidTexts(texts) {
+    if (!window.mermaid || !texts.some(wantsElk)) return { texts, elk: '' };
+    const ok = await loadElk();
+    return { texts: ok ? texts : texts.map(withoutElk), elk: ok ? 'ok' : 'fallback' };
+  }
+
+  function svgLinks(root) {                                            // Mermaid click 링크도 바깥 주소는 새 탭
+    root.querySelectorAll('a[href], a[*|href]').forEach((a) => {
+      const h = a.getAttribute('href') || a.getAttribute('xlink:href') || '';
+      if (/^https?:/i.test(h)) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); }
+    });
+  }
+
+  PF.md = { mermaidInit, mermaidTexts, svgLinks, parse, index, findSection, pick, fpOf, firstVisual, classifyLink, isRelative, decode };
 })();
