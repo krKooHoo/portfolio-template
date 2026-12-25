@@ -69,7 +69,7 @@ const PF = (() => {
     const find = (list) => list.find((x) => last(x) === want) || list.find((x) => (x.sectionPath || []).some((t) => normTitle(t) === want));
     const sl = find(p.deck.slides);
     if (sl) return keyOk(sl.key) ? `d-${sl.key}` : '';
-    // 장면 고치기로 숨긴 장면(빌드 결과 deck.base에만 있음) → 같은 장에 장면이 남아 있으면 그 장 표지
+    // 장면 고치기로 숨긴 장면(빌드 결과 deck.base에만 있음) → 같은 장에 장면이 남아 있으면 그 장(표지, 없으면 첫 장면)
     const hid = find(p.deck.base || []);
     return hid && keyOk(hid.chapter) && p.deck.slides.some((x) => x.chapter === hid.chapter) ? `ch-${hid.chapter}` : '';
   }

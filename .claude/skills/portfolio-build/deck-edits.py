@@ -527,11 +527,26 @@ def validate(p, chapters, doc):
     return errs, warns, pieces, cross
 
 
-def scene_count(chapters, slides, data):
-    used = {s.get('chapter') for s in slides}
-    retro = data.get('retro') or {}
-    has_retro = any(retro.get(x) for x in ('achieved', 'regrets', 'plans'))
-    return len(slides) + len([c for c in chapters if c in used]) + 3 + (1 if has_retro else 0)
+CHAPTER_COVER_MIN = 2                                              # 장면이 이 수 이상인 장에만 장 표지(결정 J13). assets/project-deck.js의 CHAPTER_COVER_MIN과 같아야 함
+
+
+def has_retro(data):
+    return any((data.get('retro') or {}).get(x) for x in ('achieved', 'regrets', 'plans'))
+
+
+def covered(slides, data):                                         # 장 표지가 생기는 장들. 회고가 붙는 장(그 장의 제목 = retro.section)은 회고도 장면 하나로 셈
+    n = {}
+    for s in slides:
+        n[s.get('chapter')] = n.get(s.get('chapter'), 0) + 1
+    want = norm_title((data.get('retro') or {}).get('section') or '')
+    host = next((c.get('key') for c in (data.get('deck') or {}).get('chapters') or [] if c.get('key') in n and want and last_title(c) == want), None)
+    if host is not None and has_retro(data):
+        n[host] += 1
+    return {k for k, v in n.items() if v >= CHAPTER_COVER_MIN}
+
+
+def scene_count(slides, data):
+    return len(slides) + len(covered(slides, data)) + 3 + (1 if has_retro(data) else 0)
 
 
 def deck_scene_for(slides, section):                               # PF.deckSceneFor와 같은 규칙
@@ -691,16 +706,20 @@ def apply_edits(data, edits, doc, rep):
     left = {s.get('chapter') for s in S}
     gone = [c for c in chapters if c in {s.get('chapter') for s in base} and c not in left]
     for c in gone:
-        rep.add('참고', '장 "%s"에 장면이 남지 않아 그 장 표지와 목차 항목이 빠집니다' % titles.get(c, c))
+        rep.add('참고', '장 "%s"에 장면이 남지 않아 그 장이 목차에서 빠집니다' % titles.get(c, c))
+    was, now = covered(base, data), covered(S, data)
+    for c in chapters:
+        if (c in was) != (c in now) and c in left:
+            rep.add('참고', '장 "%s": %s → 뒤 장면의 번호가 바뀝니다' % (titles.get(c, c), '장면이 둘 이상이 되어 장 표지가 생깁니다' if c in now else '장면이 하나만 남아 장 표지가 빠집니다(장 번호는 그 장면에 표시)'))
     for hl in data.get('highlights') or []:
         sec = hl.get('section')
         b = deck_scene_for(base, sec) if sec else None
         if b and not deck_scene_for(S, sec):
-            where = '그 장의 장 표지로' if b.get('chapter') in left else '장 표지도 사라져 슬라이드 표지로'
+            where = '그 장의 시작으로' if b.get('chapter') in left else '그 장이 없어져 슬라이드 표지로'
             rep.add('권장', '포트폴리오 페이지 기능 "%s"의 [슬라이드 열기]가 연결된 장면이 빠졌습니다 → %s 이어집니다' % (hl.get('title', sec), where))
     if applied or removed:
         rep.add('참고', '고친 장면 %d개 · 숨긴 장면 %d개를 반영했습니다' % (len(applied), len(removed)))
-    n0, n1 = scene_count(chapters, base, data), scene_count(chapters, S, data)
+    n0, n1 = scene_count(base, data), scene_count(S, data)
     if n1 > 30 and n1 > n0:
         rep.add('참고', '장면이 약 %d장이 됩니다(권장 15~30장, 고치기 전 약 %d장). 코드가 길면 더 늘 수 있습니다' % (n1, n0))
     return S, base

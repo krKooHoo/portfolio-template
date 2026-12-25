@@ -1,5 +1,5 @@
 // 슬라이드(project.html?p=<폴더 이름>) — 프로젝트 문서를 바탕으로 한 16:9 발표 슬라이드(결정 G1·G2·G6·G11)
-//   장면 순서: 표지(cover) → 목차(toc) → [장 표지(ch-<장 key>) → 장면(d-<key>, 나뉘면 d-<key>-2…)] × 장 → 결과와 회고(retro) → 맺음(end)
+//   장면 순서: 표지(cover) → 목차(toc) → [장 표지(ch-<장 key>, 장면이 2개 이상인 장만) → 장면(d-<key>, 나뉘면 d-<key>-2…)] × 장 → 결과와 회고(retro) → 맺음(end)
 //   (회고 절을 장으로 넣은 데이터에서는 회고 장면이 그 장의 마지막)
 //   장면 목록은 data/projects/<id>.json의 deck(/portfolio-build가 원문을 읽고 고름). 그림·코드·표·이미지는 원문 md 블록을 가리키기만 하고
 //   여기서 원문을 찾아 **그대로** 그립니다(PF.md, 규칙은 .claude/skills/portfolio-build/schema.md 「슬라이드」). 장면 글은 deck의 글 조각뿐입니다.
@@ -267,7 +267,7 @@
     const V = sl.layout === 'full' || sl.layout === 'screens' ? [{}, { tight: true }]
       : [{ vw: 1.4 }, { vw: 1.7 }, { vw: 1.15 }, { vw: 1.4, tight: true }, { stack: true }, { stack: true, tight: true }];
     const build = (v) => {
-      const s = PF.scene({ id: sid, tpl: 'D', eyebrow: meta.chapter, rlabel: meta.rlabel, title: txt(sl.title) || meta.chapter, sub: part, lead: part && part !== `1/${part.split('/')[1]}` ? '' : txt(sl.lead), foot: meta.foot, sec: meta.chapter, group: meta.chapter, stitle: txt(sl.title) });
+      const s = PF.scene({ id: sid, tpl: 'D', eyebrow: meta.head?.sid === sid ? meta.head.text : meta.chapter, rlabel: meta.rlabel, title: txt(sl.title) || meta.chapter, sub: part, lead: part && part !== `1/${part.split('/')[1]}` ? '' : txt(sl.lead), foot: meta.foot, sec: meta.chapter, group: meta.chapter, stitle: txt(sl.title) });
       s.classList.add(`l-${sl.layout || 'visual'}`);
       if (meta.err) s.dataset.pfErr = meta.err;
       if (sl.edited) s.dataset.pfEdited = '1';                       // 장면 고치기로 고친 장면(미리보기 개요에 ✎)
@@ -331,20 +331,24 @@
       const ckey = PF.keyOk(c.key) ? c.key : `c${ci + 1}`;
       let chId = `ch-${ckey}`; if (used.has(chId)) chId = `ch-c${ci + 1}`; used.add(chId);
       const slides = [], total = c.slides.length + (c === host && retro.length ? 1 : 0);
+      const cover = total >= CHAPTER_COVER_MIN;
       c.slides.forEach((sl, si) => {
         let sid = PF.keyOk(sl.key) ? `d-${sl.key}` : `d${ci + 1}-${si + 1}`, err = '';
         if (!PF.keyOk(sl.key)) err = `key-invalid: "${sl.key || ''}"`;
         if (used.has(sid)) { err = `key-invalid: "${sl.key}" 중복`; sid = `d${ci + 1}-${si + 1}`; }
         used.add(sid);
         const rl = [PF.tab(sl.tab), `${si + 1}/${total}`].filter(Boolean).join(' · ');
-        const scenes = slideScenes(sl, sid, { chapter: plain(c.title), rlabel: rl, foot, auto, err });
+        const head = !cover && si === 0 ? { sid, text: `${PF.t('en.chapter')} ${chapterNo(ci)} · ${plain(c.title)}` } : null;   // 표지가 없는 장: 번호를 첫 장면이 보여 줌
+        const scenes = slideScenes(sl, sid, { chapter: plain(c.title), head, rlabel: rl, foot, auto, err });
         scenes.forEach((s) => used.add(s.id));
         slides.push({ sl, scenes });
       });
       if (c === host && retro.length) slides.push({ sl: { title: PF.t('deck.retro') }, scenes: retro });
-      const chs = chapterScene(c, ci, chId, slides, foot, auto, p.title);
-      chapterScenes.push(chs, ...slides.flatMap((x) => x.scenes));
-      tocItems.push({ c, chId, n: slides.reduce((a, x) => a + x.scenes.length, 0) });
+      const first = slides[0].scenes[0];
+      if (cover) chapterScenes.push(chapterScene(c, ci, chId, slides, foot, auto, p.title));
+      else first.insertAdjacentHTML('beforeend', `<span id="${esc(chId)}" hidden></span>`);   // 공유한 #s=ch-<key>가 이 장면으로 열리게(키트는 그 id를 품은 장면을 찾음)
+      chapterScenes.push(...slides.flatMap((x) => x.scenes));
+      tocItems.push({ c, chId: cover ? chId : first.id, n: slides.reduce((a, x) => a + x.scenes.length, 0) });   // 링크는 장면의 진짜 id로(PPTX는 장면 id만 앎)
     });
     const tail = host ? [] : retro;
     const end = endScene(p, foot, ext, auto);
@@ -368,22 +372,23 @@
     let raw = location.hash.slice(1); try { raw = decodeURIComponent(raw); } catch { /* */ }
     const m = /^(?:s=)?(.+)$/.exec(raw); if (!m) return;
     const want = m[1];
-    if (scenes.some((s) => s.id === want)) return;
+    const has = (sid) => scenes.some((s) => s.id === sid || [...s.children].some((e) => e.id === sid));   // 장면 id 또는 표지 없는 장의 표식
+    if (has(want)) return;
     let to = '';
     const hm = /^(hl|ts)-(\d+)/.exec(want);
     if (hm) {
       const list = hm[1] === 'hl' ? p.highlights || [] : p.troubleshooting || [];
       const it = list[+hm[2] - 1];
       to = info.mode === 'auto' ? `d-${hm[1]}-${hm[2]}` : it ? PF.deckSceneFor(p, it.section) : '';
-      if (!to && it?.section) {                                          // 같은 장(H2)의 장 표지
+      if (!to && it?.section) {                                          // 같은 장(H2)의 첫 장면(표지가 있으면 표지)
         const ch = model.find((c) => (c.slides || []).some((x) => (x.sectionPath || []).some((t) => PF.normTitle(t) === PF.normTitle(it.section))));
-        if (ch) to = scenes.find((s) => s.dataset.group === plain(ch.title) && s.classList.contains('t-CH'))?.id || '';
+        if (ch) to = scenes.find((s) => s.dataset.group === plain(ch.title))?.id || '';
       }
     } else if (/^shots/.test(want)) to = scenes.find((s) => s.classList.contains('l-screens'))?.id || '';
     else if (want === 'more') to = 'end';
     else if (/^retro/.test(want)) to = 'retro';
-    else if (/^d-/.test(want)) to = PF.deckSceneNear(p, want, (id) => scenes.some((s) => s.id === id));   // 숨겼거나 다시 빌드로 없어진 장면
-    if (!to || !scenes.some((s) => s.id === to)) to = /^(hl|ts|shots|more|retro|d-|ch-)/.test(want) ? 'toc' : '';
+    else if (/^d-/.test(want)) to = PF.deckSceneNear(p, want, has);   // 숨겼거나 다시 빌드로 없어진 장면
+    if (!to || !has(to)) to = /^(hl|ts|shots|more|retro|d-|ch-)/.test(want) ? 'toc' : '';
     if (to) try { history.replaceState(null, '', `${location.pathname}${location.search}#s=${encodeURIComponent(to)}`); } catch { /* */ }
   }
 
@@ -392,7 +397,11 @@
   const item = (n, t, d, ref, ld = '') => `<li><a href="#${esc(ref)}" data-pf-ref="${esc(ref)}"><span class="n">${esc(n)}</span><span class="tx"><span class="t">${inline(t)}</span>${d ? `<span class="d">${esc(d)}</span>` : ''}${ld ? `<span class="ld">${inline(ld)}</span>` : ''}</span><span class="pg"><span class="pf-n-screen">p.00</span><span class="pf-n-print"></span></span></a></li>`;
   const band = (s, auto) => { if (auto) s.querySelector('.pf-foot > span').insertAdjacentHTML('beforeend', '<span class="pf-autoband" data-pf-ui="note">예전 데이터로 자동 구성</span>'); return s; };
 
-  // 장 표지: 장면이 적으면(4개 이하) 넉넉한 변형 — 목차 크기 목록 + 장면마다 도입(결정 I7). 안 들어가면 보통 → 촘촘
+  // 장 표지는 장면이 이 수 이상인 장에만(결정 J13). 1개면 표지와 다음 장면이 거의 같은 내용이라 만들지 않음. 회고가 붙은 장은 회고도 셈
+  //   .claude/skills/portfolio-build/deck-edits.py의 CHAPTER_COVER_MIN과 같아야 장 수 안내가 맞음
+  const CHAPTER_COVER_MIN = 2;
+  const chapterNo = (ci) => String(ci + 1).padStart(2, '0');
+  // 장 표지: 장면이 적으면(2~4개) 넉넉한 변형 — 목차 크기 목록 + 장면마다 도입(결정 I7). 안 들어가면 보통 → 촘촘
   const ROOMY_MAX = 4;
   // 장 제목을 글자로만 쓰는 곳(머리·아래 띠·화면 읽기)용: 굵게·백틱 기호를 뗌
   const plain = (t) => String(t || '').replace(/\*\*|`/g, '');
@@ -402,7 +411,7 @@
       const roomy = mode === 'roomy';
       const list = slides.map((x, i) => item(String(i + 1), txt(x.sl.title) || c.title, PF.tab(x.sl.tab), x.scenes[0].id, roomy ? txt(x.sl.lead) : '')).join('');
       PF.body(s).innerHTML = `<div class="toprow"><span class="pf-eyebrow long">${esc(ptitle)}</span><span class="rl">${esc(PF.t('deck.ch-count', { n: slides.length }))}</span></div>
-        <div class="ch-mid"><div><p class="ch-no">${esc(PF.t('en.chapter'))} ${String(ci + 1).padStart(2, '0')}</p><h2 class="ch-t">${inline(c.title)}</h2>${DOT}</div>
+        <div class="ch-mid"><div><p class="ch-no">${esc(PF.t('en.chapter'))} ${chapterNo(ci)}</p><h2 class="ch-t">${inline(c.title)}</h2>${DOT}</div>
         <div class="ch-list t-P2${mode === 'normal' ? '' : ' ' + mode}"><ol class="toc-list${roomy ? '' : ' sub'}">${list}</ol></div></div>`;
       return band(s, auto);
     };

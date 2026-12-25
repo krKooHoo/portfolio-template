@@ -47,7 +47,7 @@ const PFStr = (() => {
     ['en.feature', 'FEATURE', '포트폴리오 페이지 기능 목록 · 슬라이드 화면 카드(뒤에 번호)', 10, 'en'],
     ['en.glance', 'AT A GLANCE', '포트폴리오 페이지 · 한눈에 보기 절 위', 14, 'en'],
     ['en.contact', 'CONTACT', '포트폴리오 페이지 · 맨 아래 연락처', 14, 'en'],
-    ['en.chapter', 'CHAPTER', '슬라이드 · 장 표지(뒤에 번호)', 10, 'en'],
+    ['en.chapter', 'CHAPTER', '슬라이드 · 장 표지, 표지가 없는 장의 첫 장면 왼쪽 위(뒤에 번호)', 10, 'en'],
     ['en.contents', 'CONTENTS', '슬라이드 · 목차 장면 제목', 12, 'en'],
     ['en.more', 'MORE', '슬라이드 · 맺음 장면 왼쪽 위', 10, 'en'],
     ['en.techdoc', 'PROJECT DOC', '슬라이드 · 프로젝트 상세 문서 링크 카드', 12, 'en'],
