@@ -38,6 +38,7 @@ build() {
   : > "$X/dec"; : > "$X/note"; : > "$X/todo"; : > "$X/bad"; : > "$X/js"
   [ -e "$X/vmap" ] || : > "$X/vmap"
   [ -e "$W/answer.tsv" ] || : > "$X/answer.none"
+  g cat-file blob "$T:portfolio.html" > "$X/tpl.page" 2> /dev/null || : > "$X/tpl.page"
   awk -v W="$W" -v X="$X" -v PREVIEW="$([ "$DO" = preview ] && echo 1 || echo 0)" '
     function nm(p) { gsub(/\//, "__", p); return p }
     function redirect(s) { s = tolower(s); return s !~ /onclick=|addeventlistener/ && s ~ /http-equiv=["\047]?refresh|location\.(replace|assign)[ \t]*\(|location(\.href)?[ \t]*=[^=]/ }
@@ -110,7 +111,9 @@ build() {
       if (last != "") portfolio()
     }
     # portfolio.html: 결과 index.html에서 첫 화면 구역만 뺀 것. index.html이 내 페이지이거나 넘기는 줄이 있으면 템플릿 것
-    function portfolio(   i, s, on, open, shut, away, note, draws) {
+    # 템플릿 페이지가 싣는 assets/·theme/ 파일을 하나라도 안 싣는 index.html이면 이 주소까지 깨지므로 그때도 템플릿 것
+    function loads(s, set,   m) { while (match(s, /(src|href)=["\047](\.\/)?(assets|theme)\/[^"\047?#]+/)) { m = substr(s, RSTART, RLENGTH); s = substr(s, RSTART + RLENGTH); sub(/^[a-z]+=["\047](\.\/)?/, "", m); set[m] = 1 } }
+    function portfolio(   i, s, on, open, shut, away, note, has, need, m, draws, miss) {
       split(last, f, "\t"); p = f[1]; v = answer(p, "*", 0); id = "p.html"
       if (v == "file") { print p ": 다시 만드는 파일이라 file로 답할 수 없음" > (X "/bad"); v = "" }
       if (v == "mine" || (v == "" && f[11] == "own") || f[2] == "odd") { print "portfolio.html: 내가 만들거나 고친 파일이라 그대로 둠" > (X "/note"); return }
@@ -119,12 +122,15 @@ build() {
       if (iop == "mine" && ia != "keep" && ia != "same") note = ia == "left-out" ? "" : "index.html이 내 페이지라"
       else if (iop == "new" || (iop == "mine" && ia == "keep")) {
         for (i = 1; i <= pn; i++) { s = page[i]
-          if (s ~ /src=["\047]?(\.\/)?assets\/(portfolio|portfolio-deck|landing)\.js/ && s !~ /<!--[^>]*src=/) draws = 1
+          if (s !~ /<!--[^>]*(src|href)=/) loads(s, has)
           if (index(s, "첫 화면: 여기부터")) { open++; on = 1 }
           if (!on) { keep[i] = 1; if (redirect(s)) away = 1 }
           if (index(s, "첫 화면: 여기까지")) { shut++; on = 0 }
         }
+        while ((getline s < (X "/tpl.page")) > 0) loads(s, need)
+        draws = ("assets/portfolio.js" in has); for (m in need) if (!(m in has)) miss = 1
         if (!draws) note = "index.html이 내 페이지라"
+        else if (miss) note = "index.html이 새 페이지에 필요한 CSS·JS 파일을 다 싣지 않아"
         else if (away) note = "index.html에 다른 주소로 넘기는 줄이 있어"
         else if (open != shut || open > 1) note = "index.html의 첫 화면 구역 표시가 온전하지 않아"
         else {
