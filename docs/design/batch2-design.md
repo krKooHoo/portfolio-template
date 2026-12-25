@@ -279,7 +279,7 @@ JS를 고친 13곳 모두에 "그린 뒤에 실행하는 JS"로도 안 되는 �
 
 ## 10. 구현 결과 (2026-12-25)
 
-작업 브랜치 `claude/affectionate-gauss-flqsjj`에 구현했고 아직 `main`에는 합치지 않았습니다. 합치는 것이 곧 배포입니다(§6).
+2026-12-25에 `main`에 합쳐 배포했습니다(`435af95`, PR 없이 그대로 이어 붙임). 배포된 파일 31개가 `main`과 같고, 배포 주소에서 포트폴리오 페이지·슬라이드 3개·상세 문서 3개가 오류 없이 열리는 것과 첫 화면 넘기기를 확인했습니다.
 
 ### 설계와 달라진 점
 
@@ -338,7 +338,7 @@ Windows 10, Git 2.45.1(Git Bash, `core.autocrlf=true`), Python 3.13.7, PowerShel
 ### 아직 확인하지 못한 것
 
 - Mac의 bash 3.2, git 2.43 미만
-- 실제 GitHub Pages(합친 뒤 확인), Firefox·Safari
+- Firefox·Safari
 - 수강생이 1차 판에서 `/portfolio-update`를 직접 입력하는 실제 흐름. 위 확인은 받을 브랜치만 바꿔 같은 절차를 따라 한 것입니다.
 
 `format/`에는 첫 화면 설정이 아직 없습니다(`05-custom-page-prompts.md`는 `custom/index.html` 주소를 이력서에 적으라고 하고, `06-deploy.md`는 PDF를 `index.html`에서 뽑으라고 함). 지금도 맞는 말이지만, 가이드 원문을 고칠 때 `첫 화면: custom`과 `portfolio.html`을 함께 적으면 좋습니다.
