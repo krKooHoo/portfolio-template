@@ -6,7 +6,7 @@
 
 ### 포트폴리오 페이지
 
-`index.html` — 아래로 읽는 한 페이지이고, A4로 인쇄하면 **제출용 PDF**가 됩니다.
+`portfolio.html` — 아래로 읽는 한 페이지이고, A4로 인쇄하면 **제출용 PDF**가 됩니다. `index.html`을 직접 열어도 같은 페이지입니다. 맨 앞 주소(`…/<레포>/`)는 [첫 화면](tools/design.md#첫-화면-고르기)을 바꾸지 않았을 때만 이 페이지가 나옵니다.
 
 | 맨 위 — 이름·정체성·연락처 | 프로젝트 소개 |
 |---|---|
@@ -93,11 +93,13 @@
 ├── src/                  ✍ 프로젝트 소스 (직접 작성)
 │   └── <번호-이름>/       ·  프로젝트문서.md · images/ · code/ · deck-edits.json(/portfolio-edit) · _intake/(/portfolio-intake의 재료집 + 내가 넣은 자료/, git 제외)
 ├── theme/theme.css       🎨 내 테마 (/portfolio-theme가 씀, 비어 있으면 기본 테마)
+├── theme/my.css          ✍ 내 CSS — 글자 크기·여백 등 (비어 있으면 아무것도 바꾸지 않음)
 ├── theme/strings.tsv     ✍ 문구 표 — 절 이름·버튼·라벨 문구 (맨 끝 "내 문구" 칸을 직접 고침)
 ├── theme/layout.json     🎨 배치 레퍼런스 (/portfolio-layout이 씀, /portfolio-custom이 읽음 · 선택)
 ├── data/                 🤖 /portfolio-build가 생성 (직접 고치지 않기, 커밋은 함)
-├── custom/               🎨 /portfolio-custom 결과 (선택)
-├── index.html            🖥 포트폴리오 페이지 (아래로 읽는 한 페이지, A4 인쇄 = 제출용 PDF)
+├── custom/               🎨 /portfolio-custom 결과 (선택, 첫 화면으로 쓸 수 있음)
+├── index.html            🖥 맨 앞 주소가 여는 파일 — 포트폴리오 페이지. 첫 화면 설정이 custom이면 custom/으로 넘김
+├── portfolio.html        🖥 늘 포트폴리오 페이지가 열리는 주소 (제출용 PDF. index.html에서 만들어지므로 고치지 않기)
 ├── project.html          🖥 슬라이드 (?p=폴더 이름)
 ├── doc.html              🖥 프로젝트 상세 문서 (?p=폴더 이름)
 ├── assets/               🖥 세 페이지의 스타일·스크립트 (고치지 않기)
@@ -121,10 +123,10 @@
 | `portfolio-check` | 말로도 | `SKILL.md` | — | `report.md` |
 | `portfolio-build` | 말로도 | `SKILL.md` · `schema.md`(`data/` 형식) · `deck-edits.py`(장면 고치기 반영) · `serve.ps1`(Python 없는 Windows용 미리보기 서버) | Python(권장) · 미리보기 | `data/`, `report.md` |
 | `portfolio-edit` | 말로도 | `SKILL.md`(build 폴더의 `deck-edits.py`·`schema.md`를 씀) | Python(필요) · 미리보기 | `src/<폴더>/deck-edits.json`, `data/projects/<폴더>.json` |
-| `portfolio-theme` | 말로도 | `SKILL.md` · `rules.md`(손잡이·뽑는 규칙) · `sample-colors.py` · `check-theme.py` · `theme-template.css` · `theme-default.css` | Python(점검) · 미리보기 | `theme/theme.css` |
+| `portfolio-theme` | 말로도 | `SKILL.md` · `rules.md`(손잡이·뽑는 규칙) · `sample-colors.py` · `write-theme.py`(내 규칙을 남기고 테마 쓰기) · `check-theme.py` · `theme-template.css` · `theme-default.css` | Python(권장) · 미리보기 | `theme/theme.css`, `theme/my.css`(크기·여백을 부탁했을 때) |
 | `portfolio-layout` | 말로도 | `SKILL.md` · `measure-layout.js`(레퍼런스 페이지에서 배치 재기) | 브라우저 도구(주소일 때) | `theme/layout.json` |
-| `portfolio-custom` | ✋ 직접 입력 | `SKILL.md` | 미리보기 | `custom/index.html` |
-| `portfolio-update` | ✋ 직접 입력 | `SKILL.md` | Git | 렌더러·명령·기준 + 업데이트 커밋 1개 |
+| `portfolio-custom` | ✋ 직접 입력 | `SKILL.md` | 미리보기 | `custom/index.html`. 첫 화면으로 쓰겠다고 하면 `profile.md`의 첫 화면 줄과 `data/portfolio.json`의 `settings.home` |
+| `portfolio-update` | ✋ 직접 입력 | `SKILL.md` · `merge-plan.sh`(무엇을 바꿀지 살피기) · `apply.sh`(합쳐서 반영·취소) | Git(Windows는 Git Bash) | 렌더러·명령·기준 + 업데이트 커밋 1개 |
 
 ## 기준 문서 (format/)
 
@@ -142,7 +144,7 @@
 
 - **지어내지 않습니다.** 페이지의 모든 내용은 `profile.md`·프로젝트 문서·코드에서 찾을 수 있는 사실입니다. 없으면 비워 두고 리포트로 알립니다.
 - **이해 없이 복붙 금지.** Claude가 줄인 문장은 "확인해 주세요"에 올라가고, 내가 이해·검증한 뒤에 씁니다.
-- **고칠 곳은 소스.** 페이지가 마음에 안 들면 `src/`·`profile.md`를 고치고 다시 빌드합니다. 슬라이드 장면의 배치만 바꾸고 싶으면 `/portfolio-edit`(결과도 `src/`에 남음). PPTX로 저장해 PowerPoint에서 고친 것은 웹 페이지로 돌아오지 않습니다. 절 이름·버튼 문구는 `theme/strings.tsv`, 색·모양은 `/portfolio-theme` — 렌더러(`assets/`)는 고치지 않습니다.
+- **고칠 곳은 소스.** 페이지가 마음에 안 들면 `src/`·`profile.md`를 고치고 다시 빌드합니다. 슬라이드 장면의 배치만 바꾸고 싶으면 `/portfolio-edit`(결과도 `src/`에 남음). PPTX로 저장해 PowerPoint에서 고친 것은 웹 페이지로 돌아오지 않습니다. 절 이름·버튼 문구는 `theme/strings.tsv`, 색·모양은 `/portfolio-theme`, 글자 크기·여백은 `theme/my.css` — 렌더러(html·`assets/`)는 고치지 않습니다.
 - **법칙이 아닙니다.** `format/`의 기준은 목적(잘 읽히는 문서로 역량 증명)을 위한 수단입니다.
 
 ## 문서의 스크린샷 다시 찍기
