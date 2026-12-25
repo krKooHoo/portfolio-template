@@ -22,7 +22,7 @@
   --paper: var(--t-bg, #0A0A0D); --bg: var(--paper); --surface: var(--t-surface, #131318); --th: color-mix(in srgb, var(--ink) 5%, var(--surface));
   --code-bg: var(--t-code-bg, #111116); --diagram-bg: var(--t-diagram, #F4F5FA); --shadow: var(--t-shadow, rgb(0 0 0 / .8));
   --sans: 'Pretendard', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --mono: 'JetBrains Mono', 'D2Coding', Consolas, monospace;
+  --mono: 'D2Coding', 'PF Code Gap', Consolas, monospace;
   --r: var(--t-radius, 20px); --radius: calc(var(--r) * .7); --pill: var(--t-pill, 999px);
   /* 공통 틀: 목차 260 · 간격 40 · 본문 칸 · 간격 40 · 레일 300(≥1800px), 바깥 패딩 clamp(16px, 2.5vw, 48px) */
   --toc-w: 260px; --rail-w: 300px; --gap: 40px; --pad: clamp(16px, 2.5vw, 48px);
@@ -171,6 +171,9 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
 .md .mmd { margin: 22px 0; }
 .mmd .mermaid { display: flex; justify-content: center; padding: 16px; border: 1px solid var(--diagram-bg); border-radius: calc(var(--r) * .7); overflow-x: auto; background: var(--diagram-bg); }
 .mmd .mermaid svg { display: block; max-width: 100%; height: auto; }
+/* 다이어그램 안의 글자는 본문 규칙(.md p·li·strong·a, 인쇄 10.5pt)을 받지 않고 Mermaid가 정한 색·크기 그대로(판이 밝아 본문 색이면 읽히지 않음) */
+.mmd .mermaid :is(p, li, strong, a) { color: inherit; font-size: inherit; }
+.mmd .mermaid p { margin: 0; }
 .mmd-bar { contain: inline-size; display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 12px; margin-top: 6px; font-size: 13px; }
 .mmd-src summary { color: var(--muted); cursor: pointer; font-weight: 600; }
 .mmd-src pre { margin: 8px 0 0; max-height: 320px; overflow: auto; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; }

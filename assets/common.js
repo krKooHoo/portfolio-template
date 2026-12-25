@@ -4,8 +4,10 @@
 // 주석의 설계 근거(docs/design/…의 portfolio-structure·deck-vs-scroll·01 §, R0, 결정 F·Q·# 번호)와 원본 시안(spikes/…)은 템플릿 유지관리용 maintainer 브랜치에 있습니다. 이 레포에 없어도 정상입니다.
 const PF = (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // 텍스트 필드: HTML 이스케이프 + `백틱` → <code>
-  const inline = (s) => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  // 텍스트 필드: HTML 이스케이프 + `백틱` → <code>, **굵게** → <strong>. 코드 조각을 먼저 떼므로 백틱 안의 **는 그대로 남고,
+  //   별표 바로 안쪽이 공백이거나 짝이 없는 **(예: 2 ** 3)도 그대로 둠
+  const codeSpan = (s) => s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  const inline = (s) => esc(s).replace(/`[^`]+`|\*\*(?![\s*])((?:`[^`]+`|(?!\*\*)[^`])+?)(?<!\s)\*\*(?!\*)/g, (m, strong) => (strong === undefined ? codeSpan(m) : `<strong>${codeSpan(strong)}</strong>`));
   const isUrl = (u) => /^https?:\/\//i.test(u || '');
   const shortUrl = (u) => String(u || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
 
@@ -79,7 +81,12 @@ const PF = (() => {
   function mdHtml(md) {
     if (!mdReady) {
       mdReady = true;
-      marked.use({ extensions: [{
+      marked.use({ tokenizer: {
+        del(src) {                                                     // 돌려주지 않으면(undefined) 물결은 글자 그대로
+          const m = /^~~(?![\s~])([\s\S]*?[^\s~])~~(?!~)/.exec(src);
+          return m ? { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) } : undefined;
+        },
+      }, extensions: [{
         name: 'strongKo', level: 'inline',
         start(src) { const i = src.indexOf('**'); return i < 0 ? undefined : i; },
         tokenizer(src, tokens) {
