@@ -228,6 +228,7 @@
       svg.setAttribute('role', 'img');
       svg.setAttribute('aria-label', fig.dataset.label);
       PF.md.svgLinks(svg);
+      PF.md.noteInk(svg);
     });
 
     // ⑧ 코드 하이라이트 + 접근성 (다이어그램 원문 pre는 제외)

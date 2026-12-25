@@ -357,7 +357,7 @@
     mark('summary');
     remapHash(p, all, model);
     deck.replaceChildren(...all);
-    deck.querySelectorAll('.vbox[data-kind="mermaid"] svg').forEach(PF.md.svgLinks);
+    deck.querySelectorAll('.vbox[data-kind="mermaid"] svg').forEach((svg) => { PF.md.svgLinks(svg); PF.md.noteInk(svg); });
     deck.querySelectorAll('img').forEach((i) => { if (!i.hasAttribute('loading')) i.loading = 'lazy'; i.decoding = 'async'; });
     mark('assembled');
   }

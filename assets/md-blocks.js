@@ -175,5 +175,20 @@
     });
   }
 
-  PF.md = { mermaidInit, mermaidTexts, svgLinks, parse, index, findSection, pick, fpOf, firstVisual, classifyLink, isRelative, decode };
+  // 클래스 다이어그램의 노트(note for …) 글자색: Mermaid가 바탕만 테마의 노트 색으로 칠하고 글자는 일반 상자 색을 써서
+  //   neutral 테마(진한 회색 바탕)에서 읽히지 않음 → 바탕 밝기를 보고 흰색·검은색 중 잘 보이는 쪽으로. 문서에 붙은 svg에만 씀(계산된 색을 읽음)
+  function noteInk(svg) {
+    if (!/^class/.test(svg.getAttribute('aria-roledescription') || '')) return;
+    svg.querySelectorAll('g.node[id]').forEach((g) => {
+      if (!/(^|-)note\d+$/.test(g.id)) return;
+      const box = g.querySelector('.label-container path, .label-container rect, .label-container polygon, rect.label-container, polygon.label-container');
+      const rgb = box && getComputedStyle(box).fill.match(/^rgba?\(([\d.]+), ?([\d.]+), ?([\d.]+)/);
+      if (!rgb) return;
+      const [r, gr, b] = rgb.slice(1).map((v) => { const c = v / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
+      const ink = .2126 * r + .7152 * gr + .0722 * b < .179 ? '#fff' : '#111';   // .179: 흰색·검은색의 명암비가 같아지는 밝기
+      g.querySelectorAll('.nodeLabel, .nodeLabel p, text').forEach((t) => { t.style.setProperty('color', ink, 'important'); t.style.setProperty('fill', ink, 'important'); });
+    });
+  }
+
+  PF.md = { mermaidInit, mermaidTexts, svgLinks, noteInk, parse, index, findSection, pick, fpOf, firstVisual, classifyLink, isRelative, decode };
 })();

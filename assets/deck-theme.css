@@ -38,6 +38,8 @@ body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: anti
 .pf-newtab-icon { display: inline-block; width: .72em; height: .72em; margin-left: .22em; vertical-align: .02em; flex: none; opacity: .85; }
 /* 강조 그러데이션 글자(영문 라벨). background-image는 그러데이션뿐이라 감사(bg-image = url())에 걸리지 않음 */
 .pf-eyebrow, .fe-k, .ch-no { background: var(--grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* 인쇄(PDF)는 단색 글자: 글자 모양으로 오린 그러데이션을 Windows 기본 PDF 엔진 등이 글자 없는 색 막대로 그림(portfolio.css·doc.css의 인쇄와 같은 처리) */
+@media print { .pf-eyebrow, .fe-k, .ch-no { background: none; -webkit-text-fill-color: currentColor; } }
 /* 영문 라벨 글꼴(--display)의 숫자는 늘 같은 높이로(세리프 글꼴의 낮은 숫자 01 → o1 방지) */
 .pf-eyebrow, .fe-k, .ch-no, .toc-h { font-variant-numeric: lining-nums; }
 
