@@ -212,10 +212,51 @@ const PF = (() => {
   }
   function noData(root, err) { notice(root, '아직 포트폴리오 데이터가 없습니다', noDataHtml(err)); }
 
+  // ── 빌드한 뒤 바뀐 문서 알림: 내 PC의 미리보기에서만, 화면에 겹쳐 띄우는 한 줄(인쇄·PDF·PPTX·점검 결과에는 없음) ──
+  //   data/built-from.txt = 빌드가 push-check.sh stamp로 적은 문서 지문(한 줄에 `<지문> <경로>`). 지금 문서로 같은 지문을 내어 비교합니다.
+  //   지문 = CR을 뺀 내용의 git 번호(git hash-object와 같은 값). 지문 파일이나 그 줄이 없으면(예전 레포) 아무것도 하지 않습니다.
+  const isLocal = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  async function gitId(buf) {
+    const body = new Uint8Array(buf).filter((c) => c !== 13), head = new TextEncoder().encode(`blob ${body.length}\0`);
+    const all = new Uint8Array(head.length + body.length); all.set(head); all.set(body, head.length);
+    return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  // ids: 볼 프로젝트 폴더 · profile: profile.md도 볼지(포트폴리오 페이지). 돌려주는 값은 [이름, '바뀜' | '없음'] 목록
+  async function staleDocs(ids, profile) {
+    const res = await fetch('data/built-from.txt', { cache: 'no-cache' });
+    if (!res.ok) return [];
+    const rows = (await res.text()).split(/\r?\n/).map((l) => /^([0-9a-f]{40,64}) (.+)$/.exec(l)).filter(Boolean), out = [];
+    for (const [, id, path] of rows) {                                 // 하나씩: 미리보기 서버가 동시 연결을 거절할 수 있음
+      const dir = /^src\/([^/]+)\//.exec(path)?.[1];
+      if (dir ? !ids.includes(dir) : !(profile && path === 'profile.md')) continue;
+      const doc = await fetch(encodePath(path), { cache: 'no-cache' }).catch(() => null);
+      if (doc?.status === 404) out.push([dir || path, '없음']);
+      else if (doc?.ok && await gitId(await doc.arrayBuffer()) !== id) out.push([dir || path, '바뀜']);
+    }
+    return out;
+  }
+  async function staleBar(ids, { profile = false } = {}) {
+    if (!isLocal() || !window.crypto?.subtle) return [];
+    const list = await staleDocs(ids, profile).catch(() => []);
+    if (!list.length || document.querySelector('.pf-stale')) return list;
+    const names = (k) => list.filter((x) => x[1] === k).map((x) => x[0]).join(', ');
+    const msg = [names('바뀜') && `마지막 빌드 뒤에 바뀐 문서: <b>${esc(names('바뀜'))}</b>`, names('없음') && `없어졌거나 이름이 바뀐 문서: <b>${esc(names('없음'))}</b>`].filter(Boolean).join(' · ');
+    const bar = document.createElement('aside');
+    bar.className = 'pf-stale'; bar.dataset.pfUi = 'stale'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<style>.pf-stale{position:fixed;z-index:998;bottom:16px;left:0;right:0;margin:0 auto;box-sizing:border-box;width:fit-content;max-width:min(960px,calc(100vw - 16px));display:flex;gap:12px;align-items:center;
+      padding:8px 8px 8px 16px;border-radius:10px;border:1px solid #d9a400;background:#fff6d6;color:#3d2f00;font:500 14px/1.5 Pretendard,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.28)}
+      .pf-stale p{margin:0;min-width:0;overflow-wrap:anywhere}.pf-stale button{flex:none;min-height:32px;padding:0 12px;border:1px solid #b58900;border-radius:7px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+      [data-page="slides"] .pf-stale{top:8px;bottom:auto} /* 슬라이드 아래에는 조작 띠가 있음 */
+      @media print{.pf-stale{display:none!important}}</style><p>${msg} → <b>/portfolio-build</b>를 다시 실행하면 반영됩니다(내 PC에서만 보이는 안내)</p><button type="button">닫기</button>`;
+    bar.querySelector('button').addEventListener('click', () => bar.remove());
+    document.body.appendChild(bar);
+    return list;
+  }
+
   // ── 문구 표(assets/strings.js): t(키, 값) · tab(data의 탭 값) · label(data의 카드 라벨 값) · 페이지 시작 때 loadStrings()로 theme/strings.tsv를 읽음 ──
   const { t, tab, label, load: loadStrings, report: stringsReport } = PFStr;
 
   return { esc, inline, isUrl, shortUrl, loadJSON, loadText, encodePath, srcPath, projectUrl, docUrl, homeUrl, siteBase, visibleUrl, metaValue, teamLabel,
            slugger, normTitle, resolveHeading, keyOk, deckSceneFor, mdHtml, headingsOf, ICON, NEWTAB, link, markNewTab, themeTokens, applyTheme, contrast, hexRgb,
-           FILE_HELP, noDataHtml, isFile, notice, guardFileProtocol, noData, t, tab, label, loadStrings, stringsReport };
+           FILE_HELP, noDataHtml, isFile, notice, guardFileProtocol, noData, t, tab, label, loadStrings, stringsReport, staleBar };
 })();

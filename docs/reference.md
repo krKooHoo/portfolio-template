@@ -121,7 +121,7 @@
 |---|---|---|---|---|
 | `portfolio-intake` | ✋ 직접 입력 | `SKILL.md` · `templates.md`(재료집·촬영목록·발표자료 형식) · `pptx-extract.py`(.pptx에서 꺼내기) | Git(레포일 때) · Python(.pptx일 때) | `src/<폴더>/code/`·`_intake/`, `report-intake.md` |
 | `portfolio-check` | 말로도 | `SKILL.md` | — | `report.md` |
-| `portfolio-build` | 말로도 | `SKILL.md` · `schema.md`(`data/` 형식) · `deck-edits.py`(장면 고치기 반영) · `serve.ps1`(Python 없는 Windows용 미리보기 서버) | Python(권장) · 미리보기 | `data/`, `report.md` |
+| `portfolio-build` | 말로도 | `SKILL.md` · `schema.md`(`data/` 형식) · `deck-edits.py`(장면 고치기 반영) · `push-check.sh`(문서 지문과 push 전 확인) · `serve.ps1`(Python 없는 Windows용 미리보기 서버) | Python(권장) · 미리보기 | `data/`, `report.md` |
 | `portfolio-edit` | 말로도 | `SKILL.md`(build 폴더의 `deck-edits.py`·`schema.md`를 씀) | Python(필요) · 미리보기 | `src/<폴더>/deck-edits.json`, `data/projects/<폴더>.json` |
 | `portfolio-theme` | 말로도 | `SKILL.md` · `rules.md`(손잡이·뽑는 규칙) · `sample-colors.py` · `write-theme.py`(내 규칙을 남기고 테마 쓰기) · `check-theme.py` · `theme-template.css` · `theme-default.css` | Python(권장) · 미리보기 | `theme/theme.css`, `theme/my.css`(크기·여백을 부탁했을 때) |
 | `portfolio-layout` | 말로도 | `SKILL.md` · `measure-layout.js`(레퍼런스 페이지에서 배치 재기) | 브라우저 도구(주소일 때) | `theme/layout.json` |

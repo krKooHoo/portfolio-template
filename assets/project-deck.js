@@ -43,6 +43,7 @@
     PF.dropMeasure(); mmdHost?.remove();
     PFScene.mount({ deck: '#deck', hint: link({ href: id ? PF.docUrl(id) : PF.homeUrl, label: esc(PF.t('deck.mobile-doc')), kind: 'page' }),
       pptx: window.PFPptx && info.meta ? (b) => PFPptx.save(b) : null }); mark('mounted');   // [PPTX로 저장]은 슬라이드를 그렸을 때만(assets/deck-pptx.js)
+    if (id) PFScene.whenReady().then(() => PF.staleBar([id]));           // 미리보기에서만: 빌드한 뒤 문서가 바뀌었으면 알림
   }));
 
   async function start() {

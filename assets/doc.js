@@ -399,7 +399,9 @@
   function done() {
     (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
       html.dataset.docReady = '1'; resolveReady(report());
-      if (new URLSearchParams(location.search).get('pf-audit') === '1') writeAudit();
+      const q = new URLSearchParams(location.search);
+      if (q.get('pf-audit') === '1') writeAudit();
+      if (q.get('p')) PF.staleBar([q.get('p')]);                         // 미리보기에서만: 빌드한 뒤 문서가 바뀌었으면 알림
     });
   }
   // ?pf-audit=1(headless 점검용): 그림까지 받은 뒤(최대 15초) #pf-audit에 report()의 base64 JSON — 슬라이드·포트폴리오 페이지와 같은 형식

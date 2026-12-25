@@ -38,6 +38,7 @@
     catch (err) { info.errors.push(`data/portfolio.json: ${err && err.message || err}`); PF.noData(root, err); return; }
     if (await window.PFHome) await new Promise(() => {});              // 첫 화면이 custom/이라 넘어가는 중 → 그리지 않음
     PF.applyTheme(pf.settings?.accent);
+    info.all = pf.projects || [];
     const projects = (await Promise.all((pf.projects || []).map((id) => PF.loadJSON(`data/projects/${encodeURIComponent(id)}.json`)
       .catch((err) => {                                                 // 그 프로젝트만 빼고 그리되, 점검(report().errors)에는 남김 — 조용히 사라지지 않게
         console.warn('[portfolio] 프로젝트 데이터 없음:', err.message);
@@ -244,6 +245,7 @@
     html.dataset.pfReady = 'yes';
     resolveReady(report());
     if (new URLSearchParams(location.search).get('pf-audit') === '1') writeAudit();
+    if (info.all) PF.staleBar(info.all, { profile: true });            // 미리보기에서만: 빌드한 뒤 문서나 profile.md가 바뀌었으면 알림
   }
 
   function report() {

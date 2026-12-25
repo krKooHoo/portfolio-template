@@ -3,6 +3,8 @@
 고정 렌더러(`index.html`과 같은 페이지의 고정 주소 `portfolio.html`, `project.html`, `doc.html`)가 읽는 데이터 형식입니다. **이 형식을 정확히 지킵니다.**
 값이 없으면 문자열은 `""`, 배열은 `[]`, 객체 필드는 `null` — **추측해서 채우지 않습니다.**
 
+`data/built-from.txt`(문서 지문, 한 줄에 `<지문> <경로>`)는 `push-check.sh stamp`만 씁니다. 렌더러는 미리보기에서 "빌드 뒤에 바뀐 문서"를 알릴 때만 읽습니다.
+
 ## `data/portfolio.json`
 
 ```json

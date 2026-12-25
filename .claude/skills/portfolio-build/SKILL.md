@@ -259,6 +259,9 @@ argument-hint: "[프로젝트 폴더 이름 (생략하면 전체)]"
   ("`/portfolio-edit <폴더> <장면>`으로 다시 고치거나 되돌리세요").
   `python`·`py`가 모두 없으면 이 단계를 건너뛰고(data를 손으로 고치지 않음), 고치기 파일이 있는 프로젝트마다 리포트 **권장**에 "고친 장면이 반영되지 않았습니다 —
   Python 3.8 이상을 설치(python.org, 설치 화면의 'Add python.exe to PATH' 선택)한 뒤 `/portfolio-build`를 다시 실행하세요"라고 적습니다.
+- **문서 지문 적기(장면 고치기 반영 바로 뒤, §7 미리보기 전)**: `tr -d '\r' < .claude/skills/portfolio-build/push-check.sh | sh -s -- stamp --all`(프로젝트 하나만 빌드했으면 `stamp <폴더>`).
+  이번 빌드에 쓴 문서의 지문을 `data/built-from.txt`에 남깁니다. 문서만 고치고 push하려 할 때 이것으로 알려 줍니다. **값을 손으로 적지 않습니다.**
+  슬라이드 추가 모드(§2-3)에서는 적지 않습니다(페이지 글은 예전 문서로 만든 것이라, 적으면 어긋난 것이 가려짐). `sh`가 없으면 건너뜁니다.
 
 ## 6. 점검 리포트 → `report.md`
 
@@ -337,7 +340,7 @@ argument-hint: "[프로젝트 폴더 이름 (생략하면 전체)]"
    f=_check-$RANDOM.tmp; echo x > $f; curl -sf -o /dev/null http://localhost:4600/$f && echo '이 레포' || echo '다른 폴더'; rm -f $f
    ```
    `다른 폴더`면 다른 포트폴리오 레포나 이 레포의 사본을 보여 주는 서버입니다. 그 서버를 끄지 말고 다른 포트(4601, 4602…)로 띄운 뒤, 아래의 `localhost:4600`을 모두 그 주소로 바꿔 읽고 수강생에게도 그 주소를 알려 줍니다.
-   브라우저 도구가 있으면 세 페이지(`portfolio.html`·`project.html`·`doc.html`)를 **하나씩 차례로** 열어(Windows의 Python 서버는 동시에 열면 연결을 거절해 "불러오는 중…"에서 멈출 수 있음. 그때는 새로고침) 콘솔 오류·깨진 이미지가 없는지 확인합니다.
+   브라우저 도구가 있으면 세 페이지(`portfolio.html`·`project.html`·`doc.html`)를 **하나씩 차례로** 열어(Windows의 Python 서버는 동시에 열면 연결을 거절해 "불러오는 중…"에서 멈출 수 있음. 그때는 새로고침) 콘솔 오류·깨진 이미지가 없는지 확인합니다(`data/built-from.txt`의 404는 문제가 아님 — 지문이 없는 레포).
    브라우저 도구가 없으면 `CLAUDE.md` 「미리보기」의 headless Chrome 방법(`?pf-audit=1`)으로 같은 `report()` JSON을 읽고 `ready`가 `yes`인지 확인합니다.
    상세 문서도 같습니다(`doc.html?p=<id>&pf-audit=1` — 그림까지 받은 뒤 씀. 상세 문서의 `ready`는 `true`).
 
@@ -419,3 +422,6 @@ argument-hint: "[프로젝트 폴더 이름 (생략하면 전체)]"
    - 고친 장면(`src/<id>/deck-edits.json`)이 있으면 반영한 수와, 원래 장면을 잃은 고친 장면(고아)이 있으면 그 장면 key
    - 슬라이드의 장면 배치(틀·그림 고르기·나누기·합치기·숨기기·순서)는 `/portfolio-edit`로 장면마다 고칠 수 있고 다시 빌드해도 남는다는 안내(한 줄)
    - 다음 단계: 소스 수정 → `/portfolio-build` 다시 → 만족하면 commit·push (배포는 `format/06-deploy.md`). 전체 흐름은 `docs/2-workflow.md`
+3. push 전 확인을 켤지 **한 번만** 묻습니다. `tr -d '\r' < .claude/skills/portfolio-build/push-check.sh | sh -s -- status`가 `ask`일 때만, 보고 맨 끝에:
+   "문서를 고치고 다시 빌드하지 않은 채 push하면 한 번 멈추고 알려 드릴까요? 이 PC의 이 레포에만 켜지고, 그대로 한 번 더 push하면 올라갑니다."
+   "네"면 같은 명령의 `install`, "아니요"면 `off`(다시 묻지 않음). `blocked: …`가 나오면 그 까닭을 한 줄로 알리고 끝냅니다(다음부터 나오지 않음). `installed`·`off`면 아무 말도 하지 않습니다.

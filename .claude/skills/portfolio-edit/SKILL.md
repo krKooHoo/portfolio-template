@@ -112,3 +112,4 @@ argument-hint: "[프로젝트 폴더] [장면 — #s= 주소·제목 일부·번
   빌드 없이 push해도 Claude가 줄인 문장이 기록에 남게 하기 위해서입니다(원칙 3). 그 문장은 고치기 파일에 `verbatim: false`로 남아 있어 다음 빌드·고치기 때도 다시 나옵니다.
 - 짧게 보고합니다: 무엇을 고쳤는지(장면 id), 미리보기 주소, 남은 `[권장]`, "확인해 주세요" 줄, 되돌리는 법(`/portfolio-edit <폴더> <장면> 되돌리기` — 나누기·합치기는 짝도 함께).
 - 고친 내용은 `src/<폴더>/deck-edits.json`과 `data/projects/<폴더>.json` **두 파일**에 있으니 둘 다 commit·push해야 배포에 보입니다.
+- `tr -d '\r' < .claude/skills/portfolio-build/push-check.sh | sh -s -- check`를 돌려, 문서가 바뀌었는데 다시 빌드하지 않은 프로젝트가 나오면 함께 알립니다(장면 고치기는 문서 내용을 다시 읽지 않으므로 지문을 적지 않음).

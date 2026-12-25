@@ -17,6 +17,16 @@
 
 > Claude는 push하지 않습니다. 미리보기로 확인한 뒤 **여러분이 직접** commit · push하세요.
 
+**push 전 확인**
+
+프로젝트 문서를 고치고 `/portfolio-build`를 다시 실행하지 않은 채 push하면, 배포된 슬라이드에 빨간 띠가 보이거나 예전 글이 남습니다. 이것을 세 곳에서 알려 줍니다.
+
+- **미리보기**: 화면에 노란 안내 "마지막 빌드 뒤에 바뀐 문서"가 나옵니다. 배포된 페이지와 PDF에는 나오지 않습니다.
+- **push할 때**: `/portfolio-build`가 끝날 때 한 번 물어봅니다. 켜 두면 `main`으로 push할 때 한 번 멈추고 어느 프로젝트인지 알려 줍니다. Rider나 GitHub Desktop에서 push해도 같습니다. 오타만 고친 것처럼 그대로 올려도 될 때는 **한 번 더 push**하면 올라갑니다.
+- **Claude**: commit이나 push를 부탁하면 먼저 확인합니다.
+
+이 확인은 켠 PC의 그 레포에서만 동작합니다. 끄려면 Claude에게 "push 전 확인 빼 줘"라고 하세요. GitHub 웹에서 고친 것은 멈추지 못합니다.
+
 **GitHub Pages**
 
 GitHub Pages는 **`main` 브랜치의 `(root)`** 로 배포합니다. 레포가 공개(Public)여야 무료 플랜에서 동작합니다. 주소는 `https://<아이디>.github.io/<레포>/` 입니다. 자세한 내용과 문제 해결은 [format/06-deploy.md](../../format/06-deploy.md).

@@ -23,7 +23,7 @@
 │   └── _intake/             #    (/portfolio-intake) 재료집·촬영목록·발표자료(.pptx에서 꺼낸 글 + pptx/ 그림) + 수강생이 넣은 자료/(기획서·회의록·AI 대화 기록 등) — 프로젝트 문서가 아님, git 제외, build가 읽지 않음(check는 재료 점검표를 위해 파일 목록과 체크박스 수만 셈)
 ├── docs/                    # 📘 사람이 읽는 문서 — 포트폴리오란(1-portfolio) · 전체 흐름(2-workflow) · 문서 쓰는 법(3-writing) · 도구 설명(tools/) · 문제 해결 · 참고 · 스크린샷(img/). README가 입구
 ├── format/                  # 📏 가이드 판정 기준 (읽기 전용)
-├── data/                    # 🤖 /portfolio-build가 생성 (portfolio.json, projects/*.json)
+├── data/                    # 🤖 /portfolio-build가 생성 (portfolio.json, projects/*.json · built-from.txt = 어느 문서로 빌드했는지의 지문)
 ├── index.html               # 🖥 고정 렌더러 — 포트폴리오 페이지 (아래로 읽는 한 페이지, A4 인쇄 = 제출 PDF). `첫 화면: custom`이면 `주소/`로 온 방문만 `custom/`으로 넘김
 ├── portfolio.html           # 🖥 늘 포트폴리오 페이지가 열리는 고정 주소(제출 PDF·점검용). index.html에서 넘기는 구역만 뺀 같은 내용이라 직접 고치지 않음
 ├── project.html             # 🖥 고정 렌더러 — 슬라이드 (?p=<폴더 이름>, data/의 deck이 가리키는 프로젝트 문서 원문 블록을 그대로 그림)
@@ -128,6 +128,16 @@ flowchart LR
 그 부분의 코드(`code/`·문서 코드 블록)를 읽어 실제 이름으로 그립니다. 고른 종류와 이유를 한 줄 덧붙이고, 문서에 넣는 것은 수강생이 하거나 "넣어 줘"라고 할 때만 합니다(원칙 2).
 
 수강생이 전체 흐름(무엇을 어떤 순서로 하는지, 지금 어느 단계인지)을 물으면 `docs/2-workflow.md`를 따라 안내합니다. 명령마다의 자세한 사용법은 `docs/tools/`에 있습니다.
+
+## push 전 확인
+
+문서를 고치고 다시 빌드하지 않은 채 push하면 배포된 페이지에 빨간 띠나 옛 글이 보입니다. 아래 때마다 레포 맨 위에서 `tr -d '\r' < .claude/skills/portfolio-build/push-check.sh | sh -s -- check`를 돌립니다:
+프로젝트 문서나 `profile.md`를 고쳐 준 뒤 · commit · push · PR을 부탁받았을 때.
+
+- 종료 1이면 나온 내용을 알리고 다시 빌드할지 묻습니다. 수강생이 그대로 올리겠다고 하면 그대로 합니다. `참고:`(지문이 아직 없음)는 다음 빌드부터 확인된다는 뜻이라 막지 않습니다.
+- git 훅이 push를 멈췄으면(`[포트폴리오] push를 잠깐 멈췄습니다`) **스스로 다시 push하지 말고** 까닭을 알리고 묻습니다.
+- 훅은 `/portfolio-build`가 끝에 한 번 물어보고 켭니다. "push 전 확인 켜 줘/빼 줘"라고 하면 같은 명령의 `install`/`uninstall`.
+- 미리보기 화면의 노란 안내 "마지막 빌드 뒤에 바뀐 문서"도 같은 지문을 봅니다(내 PC에서만 보임).
 
 ## 미리보기
 
