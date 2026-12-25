@@ -118,13 +118,14 @@ disable-model-invocation: true
    `profile.md`에만 `custom`이면 수강생이 이미 고른 것이므로 묻지 않고 `settings.home`만 맞춥니다.
 3. **묻기**
    > 이 페이지를 첫 화면으로 쓸까요? 그러면 `주소/`를 열 때 이 페이지가 나옵니다. 원래 포트폴리오 페이지는 `주소/portfolio.html`에 그대로 있고, 언제든 되돌릴 수 있습니다.
-4. **그러겠다고 하면** 두 곳을 함께 적습니다(다시 빌드하지 않아도 됨):
+4. **그러겠다고 하면** 두 곳을 함께 적습니다(다시 빌드하지 않아도 됨). 적기 전에 `tr -d '\r' < .claude/skills/portfolio-build/push-check.sh | sh -s -- check`를 돌려 `profile.md`가 나오는지 봐 둡니다:
    - `profile.md` 「페이지 설정」의 `- 첫 화면:` 줄을 `- 첫 화면: custom`으로. 줄이 없으면(예전 `profile.md`) 그 절의 마지막 항목 뒤에 아래 두 줄을 더하고, 「페이지 설정」 절이 없으면 파일 끝에 `## 페이지 설정`부터 더합니다. 다른 줄은 건드리지 않습니다.
      ```markdown
      - 첫 화면: custom
        <!-- 포트폴리오 = 원래 포트폴리오 페이지 / custom = /portfolio-custom으로 만든 페이지. 어느 쪽이든 원래 페이지는 portfolio.html 주소에 늘 있습니다 -->
      ```
    - `data/portfolio.json`의 `settings`에 `"home": "custom"`(있으면 값만 바꿈). 다른 값은 그대로 둡니다.
+   - 앞의 `check`에 `profile.md`가 **나오지 않았으면** 같은 명령의 `stamp --profile`을 돌립니다(안 하면 "profile.md가 바뀌었습니다"가 잘못 나옴). 나왔으면 빌드하지 않은 다른 수정이 있는 것이라 돌리지 않습니다.
    - 미리보기에서 `http://localhost:4600/`이 `custom/`으로 넘어가는지, `http://localhost:4600/portfolio.html`이 원래 페이지인지 봅니다.
    - 알립니다: "commit·push하면 배포 주소에도 적용됩니다. 되돌리려면 `profile.md`에서 `첫 화면: 포트폴리오`로 바꾸고 `/portfolio-build`를 실행하세요."
 5. **아니라고 하면** 아무것도 바꾸지 않습니다. 이 페이지는 `…/custom/` 주소로 열린다고 알립니다.

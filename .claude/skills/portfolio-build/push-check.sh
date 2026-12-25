@@ -4,7 +4,8 @@
 # 부르는 법(레포 맨 위에서). Windows에서는 레포 안의 .sh가 CRLF로 바뀌어 그대로는 돌지 않으므로 CR을 빼고 넘깁니다:
 #   tr -d '\r' < .claude/skills/portfolio-build/push-check.sh | sh -s -- <명령>
 #
-#   stamp <폴더>… | --all   지문 적기(빌드가 deck-edits.py apply 바로 뒤에 부름. 장면만 고쳤을 때는 부르지 않음)
+#   stamp <폴더>… | --all   지문 적기(빌드가 deck-edits.py apply 바로 뒤에 부름. 장면만 고쳤을 때는 부르지 않음). 빌드 결과가 없는 폴더 이름이 있으면 종료 1
+#   stamp --profile         profile.md 줄만 다시 적기(profile.md와 data/를 함께 고쳐 다시 빌드할 것이 없을 때. 적힌 줄이 없으면 아무것도 안 함)
 #   check                   작업 폴더와 마지막 커밋을 봄. 할 일이 있으면 종료 1
 #   status                  훅을 물어볼지: ask | installed | off | blocked: <이유>(이유는 한 번만 나오고 다음부터 off)
 #   install | uninstall | off   훅 넣기 · 빼기 · 다시 묻지 않기
@@ -42,9 +43,14 @@ built_here() {
 
 stamp() {
   w=; git rev-parse --git-dir >/dev/null 2>&1 && w=-w
-  all=; if [ "$1" = --all ]; then all=1; set --; for f in data/projects/*.json; do [ -f "$f" ] || continue; f=${f##*/}; set -- "$@" "${f%.json}"; done; fi
+  all= miss=
+  case $1 in
+    --all) all=1; set --; for f in data/projects/*.json; do [ -f "$f" ] || continue; f=${f##*/}; set -- "$@" "${f%.json}"; done;;
+    --profile) grep -q ' profile\.md' 2>/dev/null < "$F" || return 0; all=1; set --;;
+  esac
   mkdir -p data; [ -f "$F" ] || : > "$F"
   for id; do
+    [ -f "data/projects/$id.json" ] || { miss="$miss${miss:+, }$id"; continue; }
     d=$(doc_of "$id"); new=
     [ -n "$d" ] && new="$(tr -d '\r' < "src/$id/$d" | git hash-object $w --stdin) src/$id/$d"
     put " src/$id/" "$new"
@@ -53,6 +59,7 @@ stamp() {
     new=; [ -f profile.md ] && new="$(tr -d '\r' < profile.md | git hash-object $w --stdin) profile.md"
     put ' profile.md' "$new"
   fi
+  if [ -n "$miss" ]; then printf '빌드 결과가 없어 지문을 적지 않은 폴더: %s (이름에 빈칸이 있으면 따옴표로 묶으세요)\n' "$miss"; return 1; fi
   printf '지문을 적었습니다: %s\n' "$F"
 }
 # put <찾을 글자> <새 줄>: 그 줄을 같은 자리에서 바꿈(없으면 맨 끝, 새 줄이 비면 지움). 빌드 결과가 없는 폴더의 줄은 지움
@@ -83,22 +90,28 @@ add() { eval "$1=\"\${$1:+\$$1
 }  - \$2\""; }                                                          # add <변수> <폴더>
 
 check() {
-  changed= gone= half= none=
+  changed= gone= half= none= has= todo=
+  if git cat-file -e "HEAD:$F" 2>/dev/null; then has=1; elif [ -f "$F" ] && git rev-parse -q --verify HEAD >/dev/null 2>&1; then todo=1; fi
   for f in data/projects/*.json; do
     [ -f "$f" ] || continue
     id=${f##*/}; id=${id%.json}; l=$(line "$id")
     if [ -z "$l" ]; then none="$none${none:+, }$id"; continue; fi
     if [ ! -f "${l#* }" ]; then add gone "$id"; continue; fi
     if ! built_here "$id"; then add changed "$id"; continue; fi
-    h=$(line_at HEAD "$id"); [ -n "$h" ] || continue
-    if ! git cat-file -e "HEAD:${h#* }" 2>/dev/null || [ "${h%% *}" != "$(git show "HEAD:${h#* }" | hash)" ]; then add half "$id"; fi
+    h=$(line_at HEAD "$id")                                           # 여기부터는 다시 빌드한 것. 커밋까지 됐는가
+    if [ -z "$h" ]; then                                              # 커밋에 그 줄이 없음: 문서만 커밋하고 새 data 파일을 빠뜨렸는가
+      [ -n "$has" ] && [ "${l%% *}" = "$(git show "HEAD:${l#* }" 2>/dev/null | hash)" ] && add half "$id"
+      continue
+    fi
+    git cat-file -e "HEAD:$f" 2>/dev/null && git cat-file -e "HEAD:${h#* }" 2>/dev/null && [ "${h%% *}" = "$(git show "HEAD:${h#* }" | hash)" ] || add half "$id"
   done
   p=$(tr -d '\r' 2>/dev/null < "$F" | grep ' profile\.md$' | head -n 1)
   me=; [ -n "$p" ] && [ -f profile.md ] && [ "${p%% *}" != "$(hash < profile.md)" ] && me='  - profile.md'
   out=$(report; say '내 정보가 마지막 전체 빌드 뒤에 바뀌었습니다:' "$me" '/portfolio-build(폴더 이름 없이) → 커밋 → push')
   [ -n "$out" ] && printf '%s\n' "$out" | sed 1d
   [ -n "$none" ] && printf '참고: 아직 확인할 수 없는 프로젝트(다음 /portfolio-build부터 확인합니다): %s\n' "$none"
-  [ -z "$out$none" ] && echo '프로젝트 문서와 빌드 결과가 맞습니다.'
+  [ -n "$todo" ] && echo "참고: $F 파일이 아직 커밋에 없습니다. 커밋할 때 data/ 폴더를 통째로 넣으세요(없으면 push 전 확인이 동작하지 않습니다)."
+  [ -z "$out$none$todo" ] && echo '프로젝트 문서와 빌드 결과가 맞습니다.'
   [ -z "$out" ]
 }
 
@@ -151,6 +164,7 @@ blocked() {                                                             # 설치
   [ -e "$h" ] && ! ours "$h" && echo '이미 다른 pre-push 훅이 있습니다'
 }
 status() {
+  git rev-parse --git-dir >/dev/null 2>&1 || { echo off; return; }       # git을 쓰지 않는 폴더: 기억해 둘 곳도 없으므로 묻지 않음
   if ours "$(hook_file)"; then echo installed; return; fi
   [ "$(git config portfolio.pushcheck)" = off ] && { echo off; return; }
   why=$(blocked); [ -z "$why" ] && { echo ask; return; }
@@ -183,5 +197,5 @@ cmd=$1; [ $# -gt 0 ] && shift
 case $cmd in
   stamp|check|hook|status|install|uninstall) "$cmd" "$@";;
   off) git config portfolio.pushcheck off;;
-  *) echo '사용법: push-check.sh stamp <폴더>… | stamp --all | check | status | install | uninstall | off' >&2; exit 2;;
+  *) echo '사용법: push-check.sh stamp <폴더>… | stamp --all | stamp --profile | check | status | install | uninstall | off' >&2; exit 2;;
 esac

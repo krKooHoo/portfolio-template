@@ -15,7 +15,7 @@
 |---|---|
 | `src/`(프로젝트 문서·images·code·`deck-edits.json`), `profile.md`, `data/`, `theme/theme.css`, `theme/my.css`, `theme/strings.tsv`, `theme/layout.json`·`custom/`(만들었다면) | `report.md`, `report-intake.md`, `src/*/_intake/` |
 
-> Claude는 push하지 않습니다. 미리보기로 확인한 뒤 **여러분이 직접** commit · push하세요.
+> Claude는 부탁받지 않으면 push하지 않습니다. 미리보기로 확인한 뒤 **여러분이 직접** commit · push하는 것이 기본입니다.
 
 **push 전 확인**
 
@@ -25,7 +25,7 @@
 - **push할 때**: `/portfolio-build`가 끝날 때 한 번 물어봅니다. 켜 두면 `main`으로 push할 때 한 번 멈추고 어느 프로젝트인지 알려 줍니다. Rider나 GitHub Desktop에서 push해도 같습니다. 오타만 고친 것처럼 그대로 올려도 될 때는 **한 번 더 push**하면 올라갑니다.
 - **Claude**: commit이나 push를 부탁하면 먼저 확인합니다.
 
-이 확인은 켠 PC의 그 레포에서만 동작합니다. 끄려면 Claude에게 "push 전 확인 빼 줘"라고 하세요. GitHub 웹에서 고친 것은 멈추지 못합니다.
+push할 때 멈추는 것은 켠 PC의 그 레포에서만 동작하고, GitHub 웹에서 고친 것은 멈추지 못합니다. 이것만 끄려면 Claude에게 "push 전 확인 빼 줘"라고 하세요(미리보기의 노란 안내와 Claude의 확인은 그대로입니다).
 
 **GitHub Pages**
 
