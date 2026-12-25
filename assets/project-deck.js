@@ -203,7 +203,7 @@
     `<div class="fstep${pt.label === '결과' ? ' res' : ''}">${pt.label ? `<span class="labelchip${FLOW[pt.label] ? ' ' + FLOW[pt.label] : ''}">${esc(PF.label(pt.label))}</span>` : ''}<p>${inline(txt(pt))}</p></div>`).join('')}</div>`;
   function bodyHtml(sl, vs, variant) {
     const points = sl.points || [];
-    const vis = (list) => `<div class="vis">${list.join('')}</div>`;
+    const vis = (list) => `<div class="vis"${variant.arr && list.length > 1 ? ` data-arr="${variant.arr}"` : ''}>${list.join('')}</div>`;
     const tight = variant.tight ? ' tight' : '';
     if (!vs.length) {
       if (sl.layout === 'problem') return `<div class="dk dk-text${tight}">${flowHtml(points, variant.stack || variant.tight ? 'row' : 'col')}</div>`;
@@ -211,6 +211,11 @@
     }
     if (sl.layout === 'screens') {
       return `<div class="dk scr-row${tight}" style="--n:${vs.length}">${vs.map((v, i) => `<div class="fe-card">${vis([v])}${points[i] ? `<p class="fe-k">${esc(PF.t('en.feature'))} ${String(i + 1).padStart(2, '0')}</p>${points[i].label ? `<h3>${esc(PF.label(points[i].label))}</h3>` : ''}${txt(points[i]) ? `<p>${inline(txt(points[i]))}</p>` : ''}` : ''}</div>`).join('')}</div>`;
+    }
+    if (variant.place) {                                               // 고른 배치: 시각 자료가 놓이는 쪽
+      const side = variant.place === 'left' || variant.place === 'right', flip = variant.place === 'right' || variant.place === 'bottom' ? ' flip' : '';
+      const text = sl.layout === 'problem' ? flowHtml(points, side ? 'col' : 'row') : ncards(points, { row: !side, num: sl.layout !== 'full' });
+      return side ? `<div class="dk dk-side${flip}${tight}" style="--vw:${variant.vw}fr">${vis(vs)}${text}</div>` : `<div class="dk dk-stack${flip}${tight}">${vis(vs)}${text}</div>`;
     }
     if (sl.layout === 'problem') {
       if (variant.stack || !points.length) return `<div class="dk dk-stack${tight}">${vis(vs)}${points.length ? flowHtml(points, 'row') : ''}</div>`;
@@ -220,6 +225,32 @@
     if (sl.layout === 'full' || variant.stack || !points.length) return `<div class="dk dk-stack${tight}">${vis(vs)}${ncards(points, { row: true, num: sl.layout !== 'full' })}</div>`;
     return `<div class="dk dk-side${tight}" style="--vw:${variant.vw}fr">${vis(vs)}${ncards(points, { num: true })}</div>`;
   }
+
+  // ── 고른 배치(deck.slides[].arrange = 장면 고치기 파일의 arrange, schema.md) ──
+  //   place = 시각 자료가 놓이는 쪽 · ratio = 시각 자료의 폭(45 · 58 · 70%) · visuals = 시각 자료끼리 나란히(row)·쌓기(col)
+  const RATIO = { small: .82, medium: 1.4, large: 2.35 };              // 글 칸 1에 대한 시각 자료 칸의 폭
+  // 맞춰 볼 차례 [[푼 것, 변형들], …]: 고른 그대로 → 촘촘 → 폭 → 시각 자료끼리의 방향 → 쪽. 앞에서 들어가면 그것으로 그림. 하나도 안 들어가면 자동 배치
+  //   푼 것 = '' 고른 그대로 | 'ratio' | 'visuals' | 'place'
+  function arrangeSteps(sl, vis, V) {
+    const a = sl.arrange || {}, ok = (v, list) => (list.includes(v) ? v : '');
+    const arr = vis.length > 1 ? ok(a.visuals, ['row', 'col']) : '', place = vis.length && (sl.points || []).length ? ok(a.place, ['left', 'right', 'top', 'bottom']) : '';
+    if (sl.layout === 'screens' || !(arr || place)) return [];
+    const steps = [], tight = (list) => list.map((v) => ({ ...v, tight: true }));
+    const add = (loose, list) => steps.push([loose, list], [loose, tight(list)]);
+    const placed = (looseOf, by) => {
+      if (place === 'top' || place === 'bottom') return add(looseOf(''), [{ place, ...by }]);
+      const at = (vw) => ({ place, vw, ...by }), want = RATIO[ok(a.ratio, Object.keys(RATIO))];
+      if (!want) { add(looseOf(''), [1.4, 1.7, 1.15].map(at)); add(looseOf(''), [2.35, .82].map(at)); return; }
+      add(looseOf(''), [at(want)]);
+      [1.7, 1.4, 1.15, 2.35, .82].filter((x) => x !== want).sort((x, y) => Math.abs(Math.log(x / want)) - Math.abs(Math.log(y / want)))   // 고른 폭에 가까운 것부터
+        .forEach((x) => add(looseOf('ratio'), [at(x)]));
+    };
+    if (place) placed((l) => l, arr ? { arr } : {});
+    if (place && arr) placed(() => 'visuals', {});
+    if (arr) steps.push([place ? 'place' : '', V.map((v) => ({ ...v, arr }))]);
+    return steps;
+  }
+  const LOOSE = { ratio: '폭을 바꿔', visuals: '시각 자료끼리의 방향을 바꿔', place: '자리를 바꿔', auto: '자동 배치로' };
 
   // 장면 하나(나뉠 수 있음): 코드 줄 범위 20줄 단위, 표는 넘치면 행을 반으로
   //   코드 블록마다 자기 줄 범위(ref.lines, 없으면 전체)를 따로 나눕니다 — 한 장면에 코드가 둘이어도 서로의 범위로 잘리지 않게
@@ -256,7 +287,7 @@
       const part = pages.length > 1 ? `${ci + 1}/${pages.length}` : '';
       const myId = ci ? `${sid}-${ci + 1}` : sid;
       const list = vis.filter((v) => mine.has(v) || (!ci && !ranges.has(v)));       // 나뉜 뒤쪽 장면은 코드만
-      const me = { ...sl, points: ci ? [] : sl.points || [], layout: ci ? 'full' : sl.layout };
+      const me = { ...sl, points: ci ? [] : sl.points || [], layout: ci ? 'full' : sl.layout, arrange: ci ? null : sl.arrange };   // 고른 배치는 첫 장면만
       out.push(...fitSlide(me, list, myId, part, (v) => mine.get(v) || null, meta));
     });
     return out;
@@ -273,12 +304,27 @@
       if (sl.edited) s.dataset.pfEdited = '1';                       // 장면 고치기로 고친 장면(미리보기 개요에 ✎)
       PF.body(s).innerHTML = `<div class="pf-fill">${bodyHtml(sl, vs, v)}</div>`;
       if (meta.auto) s.querySelector('.pf-foot > span').insertAdjacentHTML('beforeend', '<span class="pf-autoband" data-pf-ui="note">예전 데이터로 자동 구성 — /portfolio-build를 다시 실행하면 슬라이드가 됩니다</span>');
+      if (v.slack) s.dataset.pfSlack = '1';                          // 시각 자료 칸을 1px 작게(fitVisuals)
       return PF.fitVisuals(s);
     };
     // 들어가는 변형 중 시각 자료가 가장 크게 보이는 것(같으면 앞의 것). 가로로 긴 다이어그램은 위아래 배치가, 세로로 긴 것은 옆 배치가 이김
-    let best = null;
-    for (const v of V) { const s = build(v); if (!PF.fitsM(s)) continue; const sc = PF.visScore(s); if (!best || sc > best.sc + 0.05) best = { s, sc }; }
-    if (best) return [best.s];
+    //   하나도 안 들어가면 1px 여유로 한 번 더: 위아래 배치가 반올림 1px 때문에 버려져 글자가 줄거나 표가 쓸데없이 나뉘는 것을 막음
+    const pick = (list, slack = false) => {
+      let best = null;
+      for (const v of list) { const s = build(slack ? { ...v, slack } : v); if (!PF.fitsM(s)) continue; const sc = PF.visScore(s); if (!best || sc > best.sc + 0.05) best = { s, sc }; }
+      return best || (slack ? null : pick(list, true));
+    };
+    const steps = arrangeSteps(sl, vis, V);
+    const relaxed = (loose) => PF.note(sid, 'arrange-relaxed', loose, `고른 배치가 들어가지 않아 ${LOOSE[loose]} 그림`);   // 고장이 아니라 참고(info.notes)
+    for (const [loose, list] of steps) {
+      const got = pick(list);
+      if (!got) continue;
+      if (loose) relaxed(loose);
+      got.s.dataset.pfArrange = (pick(V)?.sc ?? -Infinity) > got.sc + 0.05 ? 'small' : 'ok';     // small = 자동 배치보다 시각 자료가 작게 보임(noteFill)
+      return [got.s];
+    }
+    const best = pick(V);
+    if (best) { if (steps.length) relaxed('auto'); return [best.s]; }
     // 표가 하한에서도 안 들어가면 행을 반으로 나눠 "계속" 장면으로
     //   표가 여럿이면 행이 가장 많은 표 하나만 나눕니다(같으면 앞의 것). 나머지 표는 앞 장면에 온전히 남음
     const nrows = (v) => v.el.querySelectorAll('tbody tr').length;
@@ -288,10 +334,11 @@
       if (rows[1] - rows[0] >= 4) {
         const mid = rows[0] + Math.ceil((rows[1] - rows[0]) / 2);
         const a = fitSlide(sl, vis, sid, part, codeChunk, meta, { v: tbl, rows: [rows[0], mid] }, depth + 1);
-        const b = fitSlide({ ...sl, points: [], lead: null, layout: 'full' }, vis.filter((v) => v === tbl), `${sid}-t${depth + 1}`, part, codeChunk, meta, { v: tbl, rows: [mid, rows[1]] }, depth + 1);
+        const b = fitSlide({ ...sl, points: [], lead: null, layout: 'full', arrange: null }, vis.filter((v) => v === tbl), `${sid}-t${depth + 1}`, part, codeChunk, meta, { v: tbl, rows: [mid, rows[1]] }, depth + 1);
         return [...a, ...b];
       }
     }
+    if (steps.length) relaxed('auto');
     return [PF.shrinkOrClip(build(V[V.length - 1]), PFScene.refUrl(sid), info.overflow)];
   }
 

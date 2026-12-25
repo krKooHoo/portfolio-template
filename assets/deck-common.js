@@ -208,13 +208,14 @@
     return f;
   }
   // 최종 장면들의 참고 지표: 채움률 60% 미만(표지·목차·장 표지 같은 bare 장면은 레이아웃이 정하므로 빼고), 다이어그램 실효 글자 10px 미만
-  //   detail에 원인을 적음(리포트 안내를 원인별로, /portfolio-build SKILL §7-1): 다이어그램은 폭·높이 중 무엇에 막혔는지, 채움률은 장면에 든 것
+  //   detail에 원인을 적음(리포트 안내를 원인별로, /portfolio-build SKILL §7-1): 다이어그램은 폭·높이 중 무엇에 막혔는지, 채움률은 장면에 든 것.
+  //   배치를 고른 장면(data-pf-arrange, project-deck.js)이면 그것도 적음 → 문서가 아니라 배치를 되돌려 보라고 안내
   const KIND = { mermaid: '다이어그램', table: '표', code: '코드', image: '그림' };
   function noteFill(scenes, { fill = true } = {}) {
     scenes.forEach((s) => {
       s.querySelectorAll('.vbox[data-eff]').forEach((b) => {
         const eff = +b.dataset.eff; if (eff >= 10) return;
-        const why = { h: '세로로 긴 그림 — 높이에 막힘', w: '가로로 긴 그림 — 폭에 막힘', multi: '다른 자료와 한 장면 — 나누면 커짐' }[b.dataset.lim] || '';
+        const why = s.dataset.pfArrange === 'small' ? '고른 배치 때문에 작아짐 — 자동으로 되돌리면 커짐' : { h: '세로로 긴 그림 — 높이에 막힘', w: '가로로 긴 그림 — 폭에 막힘', multi: '다른 자료와 한 장면 — 나누면 커짐' }[b.dataset.lim] || '';
         note(s.id, 'tiny-diagram', +eff.toFixed(1), `다이어그램 글자가 약 ${Math.round(eff)}px로 작음${why ? `(${why}, ${b.dataset.vb})` : ''}`);
       });
       if (!s.classList.contains('pf-sum')) return;
@@ -222,7 +223,7 @@
       s.dataset.pfFill = f.toFixed(2);
       if (fill && f < 0.6 && !s.querySelector('.vbox.err')) {           // 원문을 못 찾은 자리가 있으면 그 문제(감사 visual-*)가 먼저
         const kinds = [...s.querySelectorAll('.vbox[data-kind]')].map((b) => KIND[b.dataset.kind] || b.dataset.kind);
-        note(s.id, 'low-fill', +f.toFixed(2), `본문 상자의 ${Math.round(f * 100)}%만 채움(${kinds.length ? [...new Set(kinds)].join('·') : '글만'})`);
+        note(s.id, 'low-fill', +f.toFixed(2), `본문 상자의 ${Math.round(f * 100)}%만 채움(${kinds.length ? [...new Set(kinds)].join('·') : '글만'}${s.dataset.pfArrange ? ' — 배치를 고른 장면' : ''})`);
       }
     });
   }
@@ -358,7 +359,7 @@
       // 원문을 찾지 못한 자리(.vbox.err, 띠만 있음)는 크기를 정하지 않으므로 그 높이를 칸에서 빼고 세로로 쌓음
       const errs = [...vis.children].filter((e) => e.classList.contains('vbox') && !e.dataset.kind);
       const errH = errs.reduce((a, e) => a + e.offsetHeight + GAP, 0);
-      return { vis, boxes, W: vis.clientWidth, H: vis.clientHeight - errH, col: errs.length > 0 };
+      return { vis, boxes, W: vis.clientWidth, H: vis.clientHeight - errH - (s.dataset.pfSlack ? 1 : 0), col: errs.length > 0 };
     });
     for (const { vis, boxes, W, H, col } of plans) {
       if (!boxes.length || !W || H <= 0) continue;
