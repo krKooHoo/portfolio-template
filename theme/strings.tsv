@@ -13,6 +13,9 @@ name.team	공통 · 팀 프로젝트 표시(인원이 있으면 뒤에 · 인원
 name.solo	공통 · 개인 프로젝트 표시 · 8자	개인 프로젝트	
 name.toc	슬라이드 목차 장면 · 상세 문서 목차 · 4자	목차	
 page.updated	포트폴리오 페이지 · 맨 위 오른쪽 날짜 · 16자	업데이트 {date}	
+page.education	포트폴리오 페이지 · 맨 위 이력 목록 · 6자	학력	
+page.awards	포트폴리오 페이지 · 맨 위 이력 목록 · 6자	수상	
+page.tools	포트폴리오 페이지 · 맨 위 이력 목록 · 6자	도구	
 page.intro	포트폴리오 페이지 · 절 제목 · 12자	자기소개	
 page.stack	포트폴리오 페이지 · 절 제목 · 12자	기술 스택	
 page.stack-note	포트폴리오 페이지 · 기술 스택 절 오른쪽 · 16자	근거 프로젝트와 함께	
@@ -22,6 +25,7 @@ page.feature-why	포트폴리오 페이지 · 기능 설명 아래 이유 앞 �
 page.see-in-deck	포트폴리오 페이지 · 기능마다 버튼 · 12자	{name.deck} 열기	
 page.deck-all	포트폴리오 페이지 · 기능 절 아래 버튼 · 10자	{name.deck} 전체	
 page.glance	포트폴리오 페이지 · 한눈에 보기 절 제목 · 12자	프로젝트 요약	
+page.others	포트폴리오 페이지 · 한눈에 보기 절 안 작은 제목 · 12자	기타 프로젝트	
 page.nav-intro	포트폴리오 페이지 · 맨 위 메뉴 · 6자	소개	
 page.nav-stack	포트폴리오 페이지 · 맨 위 메뉴 · 6자	{page.stack}	
 page.nav-projects	포트폴리오 페이지 · 맨 위 메뉴 · 6자	프로젝트	

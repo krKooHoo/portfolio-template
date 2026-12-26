@@ -1,5 +1,5 @@
 // 포트폴리오 페이지(index.html, 늘 이 페이지가 열리는 고정 주소는 portfolio.html) — 아래로 읽는 한 페이지 + A4 인쇄(제출 PDF)
-//   순서: 머리(이름·정체성·연락처) → 자기소개 → 기술 스택 → 프로젝트마다 소개 + 기능 소개 → 한눈에 보기 → 연락처
+//   순서: 머리(이름·정체성·연락처·이력) → 자기소개 → 기술 스택 → 프로젝트마다 소개 + 기능 소개 → 한눈에 보기(기타 프로젝트 포함) → 연락처
 //   기능 소개: 화면(그 기능 절의 이미지 highlights[].image만)은 왼쪽에 모으고, 기능 설명과 [슬라이드 열기]는 오른쪽 목록에 한 열로 맞춤
 //   모든 글은 data/portfolio.json·data/projects/*.json 값 그대로입니다. 절 이름·버튼 같은 UI 문구는 문구 표(PF.t, assets/strings.js + theme/strings.tsv)에서 옵니다.
 //   주소: #<절 id>(cover · intro · stack · p-<폴더> · p-<폴더>-core · glance · contact). 예전 포트폴리오 슬라이드 주소(#s=<장면 id> · #<번호>)는 같은 절로 넘깁니다.
@@ -10,7 +10,7 @@
   const { esc, inline, isUrl, shortUrl, link, t } = PF;
   const T = (k, v) => esc(t(k, v));                                    // HTML에 넣는 문구
   const pad2 = (n) => String(n).padStart(2, '0');
-  const info = { errors: [], sections: [], projects: 0 };
+  const info = { errors: [], sections: [], projects: 0, profile: { education: 0, awards: 0, tools: 0, others: 0 } };
   html.dataset.pfReady = 'no';
   // 처음 주소로 도착한 절, 또는 새로고침 전 스크롤 위치. 글꼴·그림이 늦게 와 위치가 밀리면 settle()에서 한 번 더 맞춤(그사이 사용자가 움직이지 않았을 때만)
   let arrived = '', restoreY = null, userMoved = false;
@@ -90,6 +90,12 @@
     const total = pad2(projects.length);
     const btn = (href, label, kind, cls = 'btn') => link({ href, label, kind, cls });
     const profLinks = (prof.links || []).filter((l) => isUrl(l.url));
+    // 선택 칸(이력·기타 프로젝트): 배열이 아니거나 글자가 아닌 값은 건너뜀(같은 이름의 칸을 다른 모양으로 써 온 레포에서도 멈추지 않게)
+    const isText = (v) => typeof v === 'string' && v.trim() !== '';
+    const texts = (v) => (Array.isArray(v) ? v : []).filter(isText);
+    const edu = texts(prof.education), awards = texts(prof.awards), tools = texts(prof.tools);
+    const facts = [[t('page.education'), edu], [t('page.awards'), awards], [t('page.tools'), tools]].filter(([, l]) => l.length);
+    const others = (Array.isArray(pf.others) ? pf.others : []).filter((o) => isText(o?.title));
     // 인쇄(PDF)에서는 버튼 대신 칠 수 있는 주소를 보여 줌. rows: [이름, 보이는 주소, 링크, 종류] — PDF에서는 눌러도 열림(링크 규칙은 PF.link 그대로, ↗는 인쇄에서 숨김)
     const printUrls = (rows) => rows.length ? `<dl class="print-only purls">${rows.map(([k, u, href, kind]) => `<div><dt>${esc(k)}</dt><dd class="url">${href
       ? link({ href, label: esc(u), kind }) : esc(u)}</dd></div>`).join('')}</dl>` : '';
@@ -97,15 +103,16 @@
       <div class="sec-head"><div><p class="eyebrow">${esc(eyebrow)}</p><h2>${esc(title)}</h2></div>${right ? `<p class="sec-r">${esc(right)}</p>` : ''}</div>${body}</div></section>`;
     const out = [];
 
-    // ① 머리: 이름 · 영문 이름 · 한 줄 정체성 · 연락처
-    out.push(`<section id="cover" class="hero"><p class="hero-mark no-print" aria-hidden="true">${esc(prof.nameEn || nameT)}</p><div class="wrap">
+    // ① 머리: 이름 · 영문 이름 · 한 줄 정체성 · 연락처 · 이력(학력·수상·도구, 적은 것만)
+    out.push(`<section id="cover" class="hero${facts.length ? ' has-facts' : ''}"><p class="hero-mark no-print" aria-hidden="true">${esc(prof.nameEn || nameT)}</p><div class="wrap">
       <div class="hero-top"><p class="eyebrow">${T('en.portfolio')}</p>${pf.generatedAt ? `<p class="upd">${T('page.updated', { date: pf.generatedAt })}</p>` : ''}</div>
       <h1>${esc(nameT)}${prof.nameEn ? `<span class="en" lang="en">${esc(prof.nameEn)}</span>` : ''}</h1>
       ${prof.headline ? `<p class="headline">${inline(prof.headline)}</p>` : ''}
       <div class="btns no-print">${[prof.email && link({ href: `mailto:${prof.email}`, label: esc(prof.email), kind: 'mail', cls: 'btn' }),
         isUrl(prof.github) && btn(prof.github, 'GitHub', 'external'), ...profLinks.map((l) => btn(l.url, esc(l.label), 'external'))].filter(Boolean).join('')}</div>
       ${printUrls([prof.email && [t('page.print-email'), prof.email, `mailto:${prof.email}`, 'mail'], isUrl(prof.github) && ['GitHub', shortUrl(prof.github), prof.github, 'external'],
-        ...profLinks.map((l) => [l.label, shortUrl(l.url), l.url, 'external']), [t('page.print-web'), PF.visibleUrl('')]].filter(Boolean))}
+        ...profLinks.map((l) => [l.label, shortUrl(l.url), l.url, 'external']), [t('page.print-web'), PF.visibleUrl('')]].filter(Boolean))}${facts.length
+        ? `<dl class="facts">${facts.map(([k, l]) => `<div><dt>${esc(k)}</dt>${l.map((x) => `<dd>${inline(x)}</dd>`).join('')}</div>`).join('')}</dl>` : ''}
     </div></section>`);
 
     // ② 자기소개: profile.intro를 줄바꿈까지 그대로(고쳐 쓰지 않음)
@@ -123,12 +130,15 @@
       if (fe) out.push(fe);
     });
 
-    // ⑤ 한눈에 보기(format/01 §1 프로젝트 요약 표) — 좁은 화면에서도 가로 스크롤이 없도록 표 대신 행 목록
-    if (projects.length) out.push(sec('glance', t('en.glance'), t('page.glance'), '',`<ul class="glance">${projects.map((p) => `<li>
+    // ⑤ 한눈에 보기(format/01 §1 프로젝트 요약 표) — 좁은 화면에서도 가로 스크롤이 없도록 표 대신 행 목록. 문서가 없는 기타 프로젝트는 그 아래(대표 프로젝트가 없어도 나옴)
+    const more = others.length ? `<h3 class="others-h">${T('page.others')}</h3><ul class="glance others">${others.map((o) => `<li>
+      <div class="g-t"><b>${inline(o.title)}</b></div>${isText(o.desc) ? `<div class="g-b"><p>${inline(o.desc)}</p></div>` : ''}${isText(o.url) && isUrl(o.url)
+        ? `<div class="g-l">${link({ href: o.url, label: `<span class="url">${esc(shortUrl(o.url))}</span>` })}</div>` : ''}</li>`).join('')}</ul>` : '';
+    if (projects.length || others.length) out.push(sec('glance', t('en.glance'), t('page.glance'), '',`${projects.length ? `<ul class="glance">${projects.map((p) => `<li>
       <div class="g-t">${link({ href: `#p-${p.id}`, label: esc(p.title), kind: 'anchor' })}<p>${esc(PF.teamLabel(p.team))}</p></div>
       <div class="g-b">${p.tagline ? `<p>${inline(p.tagline)}</p>` : ''}${(p.tags || []).length ? `<p class="g-tags">${esc(p.tags.slice(0, 4).join(' · '))}</p>` : ''}
         ${p.team?.role ? `<p class="g-role"><b>${T('name.role-short')}</b> ${inline(p.team.role)}</p>` : ''}</div>
-      <div class="g-l">${projLinks(p)}</div></li>`).join('')}</ul>`, 'tint'));
+      <div class="g-l">${projLinks(p)}</div></li>`).join('')}</ul>` : ''}${more}`, 'tint'));
 
     // ⑥ 연락처 + 프로젝트별 링크(그 밖의 링크는 주소까지)
     out.push(`<footer id="contact" class="sec contact"><div class="wrap">
@@ -144,7 +154,7 @@
       </div></div></footer>`);
 
     const nav = [['intro', t('page.nav-intro'), prof.intro], ['stack', t('page.nav-stack'), (pf.skills || []).length], [projects[0] ? `p-${projects[0].id}` : '', t('page.nav-projects'), projects.length],
-      ['glance', t('page.nav-glance'), projects.length], ['contact', t('page.nav-contact'), true]].filter((x) => x[0] && x[2]);
+      ['glance', t('page.nav-glance'), projects.length || others.length], ['contact', t('page.nav-contact'), true]].filter((x) => x[0] && x[2]);
     root.innerHTML = `<header class="top no-print"><div class="wrap top-in">
         <a class="top-name" href="#cover">${esc(nameT)}</a>
         <nav aria-label="절 이동"><ul>${nav.map(([id, label]) => `<li><a href="#${esc(id)}">${esc(label)}</a></li>`).join('')}</ul></nav>
@@ -153,6 +163,7 @@
     root.querySelectorAll('img').forEach((i) => { if (!i.hasAttribute('loading')) i.loading = 'lazy'; i.decoding = 'async'; });
     info.sections = [...root.querySelectorAll('main > section[id], main > footer[id]')].map((s) => s.id);
     info.projects = projects.length;
+    info.profile = { education: edu.length, awards: awards.length, tools: tools.length, others: others.length };
   }
 
   // 프로젝트 소개: 대표 이미지 · 메타(장르·기간·인원·환경) · 내 역할 · 개발 의도 · 태그 · 링크
@@ -252,6 +263,7 @@
     const imgs = [...document.images];
     return {
       page: 'portfolio', ready: html.dataset.pfReady, sections: info.sections, projects: info.projects,
+      profile: info.profile,                                           // 이력·기타 프로젝트에서 그릴 수 있는 개수(적었는데 0이면 데이터의 모양이 다른 것)
       images: { total: imgs.length, broken: imgs.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.getAttribute('src')),
                 pending: imgs.filter((i) => !i.complete).map((i) => i.getAttribute('src')) },
       deckLinks: [...document.querySelectorAll('.flist a.pill')].map((a) => a.getAttribute('href')),

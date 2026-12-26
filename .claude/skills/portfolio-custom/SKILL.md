@@ -9,11 +9,11 @@ disable-model-invocation: true
 
 디자인 요청: `$ARGUMENTS` (비어 있으면 "취업용답게 깔끔하고 절제된, 템플릿 같지 않은 디자인")
 
-고정 렌더러(포트폴리오 페이지 `index.html`)와 **같은 데이터**로, 겉모습만 새로 그린 페이지를 `custom/index.html`에 만듭니다.
+고정 렌더러(포트폴리오 페이지 `portfolio.html`)와 **같은 데이터**로, 겉모습만 새로 그린 페이지를 `custom/index.html`에 만듭니다.
 고정 렌더러 파일(`index.html`·`portfolio.html`·`project.html`·`doc.html`·`assets/`)은 **수정하지 않습니다.**
 
 이 페이지는 **아래로 읽는 한 페이지**이고, **포트폴리오 페이지만** 대신합니다. 슬라이드와 상세 문서는 템플릿의 것을 링크로 엽니다.
-16:9 장면(한 장씩 넘기는 화면)으로는 만들지 않습니다 — `format/05` 규칙 6의 "슬라이드처럼 만들 때"는 이 명령에서 쓰지 않습니다.
+16:9 장면(한 장씩 넘기는 화면)으로는 만들지 않습니다(`format/05` 규칙 6).
 슬라이드처럼 넘기는 화면을 원하면 이미 있는 `project.html`과 `/portfolio-edit`(장면 배치)를 안내합니다.
 
 ## 0. 준비
@@ -39,6 +39,10 @@ disable-model-invocation: true
   → 다음에 `/portfolio-build`만 다시 하면 이 페이지도 자동으로 최신이 됩니다.
 - 내용은 데이터에 있는 것만. 문구를 새로 지어내지 않습니다 (섹션 제목·버튼 문구 같은 UI 텍스트는 예외).
   UI 텍스트는 문구 표 `theme/strings.tsv`를 따릅니다: 맨 끝 "내 문구" 칸이 있으면 그 문구, 비어 있으면 기본 문구(`assets/strings.js`의 같은 키). 표에 없는 자리만 새로 정합니다(어미와 피할 표현은 `portfolio-build/schema.md` 「말투」).
+- **이력과 기타 프로젝트**(모두 선택 칸): 학력·수상·도구(`profile.education`·`awards`·`tools`, 글자 배열)는 **머리**에, 기타 프로젝트(`others[]`의 `title`·`desc`·`url`)는 **한눈에 보기**의 대표 프로젝트 아래에 그립니다.
+  있으면 그리고 없으면 자리도 만들지 않습니다. 지금 비어 있어도 그리는 코드는 넣어 두고(나중에 채우면 나오게), 칸이 없거나 배열이 아닌 예전 데이터에서도 멈추지 않게 합니다. 대표 프로젝트가 없어도 기타 프로젝트가 있으면 한눈에 보기를 그립니다.
+  이 규칙이 생기기 전에 만든 페이지에는 저절로 나오지 않습니다. 넣어 달라고 하면 같은 자리에 더합니다.
+  이름은 문구 표의 `page.education`·`page.awards`·`page.tools`·`page.others`입니다.
 - 프로젝트 페이지는 새로 만들지 않고 `format/05` 규칙 3대로 링크합니다: 슬라이드 `../project.html?p=<id>`, 프로젝트 상세 문서 `../doc.html?p=<id>`.
 - 이미지 경로: `../src/<id>/<cover 또는 screenshots[].src>` (상대경로).
 - 원래 포트폴리오 페이지로 가는 링크를 하나 둡니다: `../portfolio.html`, 글자는 "PDF용 페이지"(제출 PDF는 그 페이지에서 저장).
@@ -50,7 +54,7 @@ disable-model-invocation: true
 
 ### 1-1. 배치 레퍼런스(`theme/layout.json`)가 있을 때
 
-- **절과 순서는 포트폴리오 페이지와 같습니다**: 머리(`cover`) → 자기소개(`intro`) → 기술 스택(`stack`) → 프로젝트마다 [프로젝트 소개(`project`) → 기능 소개(`features`)] → 한눈에 보기(`glance`) → 연락처(`contact`).
+- **절과 순서는 포트폴리오 페이지와 같습니다**: 머리(`cover`, 이력 포함) → 자기소개(`intro`) → 기술 스택(`stack`) → 프로젝트마다 [프로젝트 소개(`project`) → 기능 소개(`features`)] → 한눈에 보기(`glance`, 기타 프로젝트 포함) → 연락처(`contact`).
   `layout.json`은 레퍼런스의 띠 순서가 아니라 **절마다 빌려 올 배치**입니다.
 - `sections`에 있는 절은 그 배치로 그립니다(`format/04`의 패턴 고르기보다 먼저):
   - `layout`: `stack` 한 단 · `split` 2단 · `columns` 3단 이상 · `grid` 카드 격자(`cols`열) · `rows` 줄마다 같은 비율로 나뉜 목록. `ratio`는 넓은 화면의 폭 비율(%).

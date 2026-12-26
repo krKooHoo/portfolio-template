@@ -106,6 +106,11 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
 .hero h1 .en { display: block; width: fit-content; margin-top: 12px; font-family: var(--display); font-size: clamp(17px, 2.1vw, 22px); font-weight: 800; letter-spacing: .02em; color: var(--accent-ink); }
 .headline { margin-top: 26px; max-width: 46rem; font-size: clamp(20px, 2.6vw, 27px); font-weight: 700; line-height: 1.45; letter-spacing: -.015em; }
 .hero .btns { margin-top: 36px; }
+/* 이력(학력·수상·도구): 이름 | 값 두 열, 한 줄에 값 하나. 적은 사람만 */
+.facts { display: grid; text-align: start; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: 8px 20px; align-items: baseline; margin-top: 32px; max-width: 46rem; overflow-wrap: anywhere; }
+.facts > div { display: contents; }
+.facts dt { grid-column: 1; }
+.facts dd { grid-column: 2; font-size: 15px; font-weight: 600; }
 
 /* ② 자기소개 */
 .about { max-width: 52rem; padding-left: 28px; border-left: 4px solid var(--accent); border-image: linear-gradient(180deg, var(--accent), var(--accent-2)) 1; }
@@ -130,7 +135,7 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
          background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .cover img { max-height: 100%; width: auto; height: auto; border-radius: 8px; }
 .meta { display: grid; grid-template-columns: 1fr; gap: 14px 28px; }
-.meta dt, .intent .k, .purls dt { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
+.meta dt, .intent .k, .purls dt, .facts dt { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
 .meta dd { margin-top: 2px; font-size: 15px; font-weight: 600; }
 .intent { margin-top: 28px; padding-left: 16px; border-left: 3px solid var(--accent); border-image: linear-gradient(180deg, var(--accent), var(--accent-2)) 1; }
 .intent .k { color: var(--accent-ink); }
@@ -166,13 +171,19 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
 /* ⑤ 한눈에 보기 */
 .glance { border-top: 1px solid var(--line); }
 .glance > li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 24px 0; border-bottom: 1px solid var(--line); }
-.g-t a { font-size: 17px; font-weight: 800; text-decoration: none; transition: color .15s; }
+.g-t a, .g-t b { font-size: 17px; font-weight: 800; text-decoration: none; transition: color .15s; }
 .g-t a:hover { color: var(--accent-ink); }
 .g-t p { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .g-b p { font-size: 15px; line-height: 1.65; }
 .g-b .g-tags, .g-b .g-role { margin-top: 6px; font-size: 13.5px; color: var(--muted); }
 .g-l { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px 16px; }
 .g-l a, .ct-lk .row a { font-size: 14px; font-weight: 700; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
+/* 기타 프로젝트: 같은 행 모양에 링크만 주소로(인쇄에서도 그대로 칠 수 있게) */
+.others-h { margin: 40px 0 14px; font-size: 19px; font-weight: 800; }
+.sec-head + .others-h { margin-top: 0; }
+.others { overflow-wrap: anywhere; }
+.others .g-l a { white-space: normal; }
+.others .url { word-break: normal; }
 
 /* ⑥ 연락처: 아래에서 올라오는 광채 */
 .contact { background: radial-gradient(70% 90% at 50% 125%, color-mix(in srgb, var(--accent-2) calc(30% * var(--fx)), transparent), transparent 70%),
@@ -209,6 +220,8 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
   .flist .fr-a { grid-column: 2; grid-row: 1; }                       /* 버튼은 제목·설명 오른쪽, 선택 이유는 그 아래 줄 전체 */
   .glance > li { grid-template-columns: 220px minmax(0, 1fr) 200px; gap: 32px; }
   .g-l { justify-content: flex-end; }
+  .others > li { grid-template-columns: 220px minmax(0, 1fr) fit-content(40%); }   /* 주소는 필요한 만큼만 넓게 */
+  .others .g-l { grid-column: -2; }                                   /* 소개가 없어도 링크는 맨 끝 칸(my.css로 칸 수를 바꿔도) */
   .ct { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 56px; }
 }
 /* 좁은 화면: 머리 막대의 절 이동은 숨기고(내용은 위에서 아래로 그대로) 이름 · [PDF로 저장]만 */
@@ -244,6 +257,13 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
   .eyebrow { font-size: 8pt; }
   .sec-r { font-size: 9pt; }
   .hero { padding: 26mm 0 10mm; }
+  .hero.has-facts { padding-top: 10mm; }                              /* 이력을 적은 사람만: 위 여백을 줄이고 주소 목록 옆 칸에 놓아 1쪽에 들어가게 */
+  .hero.has-facts > .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14pt; }
+  .hero.has-facts > .wrap > * { grid-column: 1 / -1; }
+  .hero.has-facts .purls { grid-column: 1; align-content: start; }
+  .hero.has-facts .facts { grid-column: 2; align-content: start; gap: 3pt 12pt; margin-top: 14pt; max-width: none; }
+  .facts dt { letter-spacing: 0; }
+  .facts dd { font-size: 9pt; font-weight: 400; }
   .hero h1 { font-size: 34pt; }
   .hero h1 .en { font-size: 13pt; }
   .headline { font-size: 15pt; margin-top: 12pt; }
@@ -264,7 +284,7 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
   .cover { height: 78mm; background: none; padding: 4pt; }
   .meta { grid-template-columns: 1fr 1fr; gap: 6pt 14pt; }
   .meta .wide { grid-column: 1 / -1; }
-  .meta dt, .intent .k, .purls dt { font-size: 7.5pt; }
+  .meta dt, .intent .k, .purls dt, .facts dt { font-size: 7.5pt; }
   .meta dd { font-size: 10pt; }
   .intent { margin-top: 12pt; }
   .intent p + p { font-size: 10pt; }
@@ -296,10 +316,13 @@ code { font-family: var(--mono); font-size: .88em; background: var(--accent-soft
   .pill { font-size: 8pt; padding: 3pt 8pt; }
   .shot.on, .flist li.on { box-shadow: none; background: none; border-color: var(--line); }
   .glance > li { grid-template-columns: 38mm minmax(0, 1fr) 34mm; gap: 10pt; padding: 8pt 0; }
-  .g-t a { font-size: 11pt; }
+  .g-t a, .g-t b { font-size: 11pt; }
   .g-b p { font-size: 9.5pt; }
   .g-b .g-tags, .g-b .g-role, .g-t p { font-size: 8.5pt; }
   .g-l { flex-direction: column; gap: 1pt; }
+  .others-h { margin: 14pt 0 6pt; font-size: 11.5pt; break-after: avoid; }
+  .others > li { grid-template-columns: 38mm minmax(0, 1fr) 50mm; }
+  .others .g-l { grid-column: -2; }
   .g-l a, .ct-lk .row a { font-size: 9pt; }
   .contact { margin-top: 22pt; }
   .ct { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 18pt; margin-top: 8pt; }

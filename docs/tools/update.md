@@ -53,7 +53,7 @@
 - `.gitignore`에서 지운 줄이나 `.claude/launch.json`에서 뺀 구성은 다시 더하지 않습니다.
 - 업데이트 명령(`.claude/skills/portfolio-update/`)을 직접 고쳤으면 고친 줄을 보여 준 뒤 새 판으로 바꿉니다.
 - 커밋 메시지 끝의 `Template-Version`·`Template-Reviewed` 줄은 다음 업데이트가 보는 기록이니 그대로 두세요.
-- 문구 표에 새 문구 자리가 생겼거나 기본 문구가 바뀌었거나 `profile.md` 안내가 바뀌었으면 알려만 줍니다(내 파일은 고치지 않음).
+- 문구 표에 새 문구 자리가 생겼거나 기본 문구가 바뀌었거나 `profile.md` 안내가 바뀌었으면 알려만 줍니다(내 파일은 고치지 않음). 새로 생긴 칸은 [profile.md 채우기](build.md#profilemd-채우기)를 보고 직접 더하면 됩니다.
   기본 문구가 바뀐 줄은 다음 빌드 보고에 `default-edited`로 나오지만 그대로 둬도 됩니다.
 
 ## `docs/` 폴더가 없다면
